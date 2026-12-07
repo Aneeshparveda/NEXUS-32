@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>NEXUS-32 Product Brief, Explained A to Z</title>
+<style>
+@page{size:A4;margin:14mm 14mm 16mm}
+body{font-family:"Helvetica Neue",Arial,sans-serif;font-size:10.2pt;line-height:1.45;color:#16202a;margin:0}
+h1{font-size:20pt;margin:0 0 2px;color:#0f2a3a}
+.sub{color:#557;margin:0 0 10px;font-size:10pt}
+h2{font-size:14pt;background:#0f2a3a;color:#fff;padding:5px 9px;margin:16px 0 8px;break-after:avoid}
+h3{font-size:11.2pt;color:#0f5c7a;border-bottom:1.5px solid #0f5c7a;padding-bottom:2px;margin:13px 0 6px;break-after:avoid}
+p{margin:4px 0 6px}
+ul,ol{margin:3px 0 7px;padding-left:20px}li{margin:2px 0}
+table{border-collapse:collapse;width:100%;margin:5px 0 9px;font-size:9.4pt;break-inside:avoid}
+th,td{border:1px solid #c9d3db;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#e8eff4}
+code{font-family:Menlo,Consolas,monospace;font-size:9pt;background:#eef2f5;padding:0 3px;border-radius:2px}
+.math{text-align:center;margin:8px 0;font-size:13pt}
+math{font-size:1.05em}
+.box{background:#f2f7fa;border-left:4px solid #0f5c7a;padding:6px 10px;margin:8px 0}
+.tag{display:inline-block;font-size:8pt;font-weight:700;padding:0 5px;border-radius:2px;margin-left:3px}
+.m{background:#dff3e5;color:#1d6b35}.s{background:#e0e9fb;color:#24508f}.e{background:#fbefd6;color:#8a5a00}
+.say{background:#0f2a3a;color:#fff;padding:9px 12px;margin-top:14px;font-size:10.6pt}
+.pb{break-before:page}
+</style></head><body>
+
+<h1>NEXUS32_Product_Brief.pdf, explained A to Z</h1>
+<p class="sub">Two pages. Page 1 = <b>what</b> NEXUS-32 is and how software talks to it. Page 2 = <b>proof</b>: speed, size, timing, testing.</p>
+
+<h2>PAGE 1</h2>
+
+<h3>Top banner</h3>
+<p><b>"PRODUCT BRIEF · FIR ACCELERATOR SUBSYSTEM"</b></p>
+<ul>
+<li><b>Product brief:</b> a 1–2 page datasheet-style summary, like Intel or TI publish for a chip.</li>
+<li><b>FIR:</b> Finite Impulse Response filter. Each output is a weighted average of the last few inputs. It cleans a noisy signal.</li>
+<li><b>Accelerator:</b> dedicated hardware that does one job much faster than a general CPU.</li>
+<li><b>Subsystem:</b> one block inside a bigger chip.</li>
+</ul>
+<p><b>"NEXUS-32"</b>: the project name; "32" because it is a 32-bit system.</p>
+<p><b>"RISC-V SoC · 3 runtime-selectable FIR engines"</b></p>
+<ul>
+<li><b>RISC-V:</b> a free, open instruction set (the "language" a CPU understands), like ARM or x86 but open.</li>
+<li><b>SoC:</b> System-on-Chip: CPU, memory and peripherals all on one chip.</li>
+<li><b>3 runtime-selectable FIR engines:</b> three different filter hardware designs sit on the chip at the same time; software picks one while the system runs, with no rebuild.</li>
+</ul>
+<p><b>"Artix-7 XC7A35T (Basys 3) · Vivado 2024.2 · Rev. e17d20b"</b></p>
+<ul>
+<li><b>Artix-7 XC7A35T:</b> the exact Xilinx (AMD) FPGA chip.</li>
+<li><b>Basys 3:</b> the Digilent development board that carries it.</li>
+<li><b>Vivado 2024.2:</b> the AMD tool that synthesises and places the design.</li>
+<li><b>Rev. e17d20b:</b> the git commit ID; it pins exactly which version of the code these numbers come from.</li>
+</ul>
+
+<h3>Intro paragraph</h3>
+<ul>
+<li><b>PicoRV32:</b> a small, well-known open-source RISC-V CPU core. We used it as our "manager" CPU.</li>
+<li><b>Three FIR accelerator micro-architectures:</b> three different hardware ways to compute the <i>same</i> filter.
+ <ul>
+ <li><b>Sequential (SEQ):</b> one multiplier does all 8 multiplications one after another. Small, slow.</li>
+ <li><b>Parallel (PAR):</b> 8 multipliers at once, then an adder tree sums them. Big, fastest.</li>
+ <li><b>Pipelined (PIPE):</b> work split into stages like an assembly line. Big, very high clock possible.</li>
+ </ul></li>
+<li><b>Behind one memory-mapped shell:</b> all three sit behind one common wrapper. The CPU talks to them by reading and writing memory addresses, so to software they look like memory.</li>
+<li><b>Software selects the engine at run time:</b> the CPU writes 2 bits to pick SEQ, PAR or PIPE.</li>
+<li><b>Bit-exact Q16.16 contract:</b> all three must give <i>identical</i> bits for the same input (Q16.16 is explained in the Numerical contract).</li>
+<li><b>Checked against a Python golden model:</b> a Python program computes the correct answer; the hardware must match it bit for bit.</li>
+<li><b>Area-versus-speed trade-off measured like for like on the same silicon:</b> same chip, same clock, same data, so the comparison is fair: more hardware (area) buys more speed.</li>
+</ul>
+
+<h3>The 5 stat boxes</h3>
+<table>
+<tr><th style="width:30%">Box</th><th>Meaning</th></tr>
+<tr><td><b>82 / 82</b> board self-check PASS <span class="tag m">MEAS</span></td><td>Firmware on the real board ran 82 checks; all passed. MEAS = measured on hardware.</td></tr>
+<tr><td><b>+0.468 ns</b> WNS at 50 MHz, routed</td><td><b>WNS</b> = Worst Negative Slack. At 50 MHz one clock tick is 20 ns. The slowest path finishes 0.468 ns <i>before</i> the deadline, so timing is met (positive = good, negative = fail). <b>Routed</b> = after Vivado placed and wired the design, so these are real numbers.</td></tr>
+<tr><td><b>68 / 90</b> DSP48E1 slices used</td><td><b>DSP48E1</b> = the hard multiplier blocks inside the FPGA. The chip has 90; we use 68.</td></tr>
+<tr><td><b>2.79×</b> PAR vs SEQ <span class="tag m">MEAS</span></td><td>PAR finished 2.79 times faster than SEQ on the board: 14,352 / 5,136 = 2.79.</td></tr>
+<tr><td><b>15 / 15</b> verification closure gate <span class="tag s">SIM</span></td><td>Our final checklist of 15 simulation test groups all passed.</td></tr>
+</table>
+
+<h3>Features (each bullet)</h3>
+<ol>
+<li><b>"PicoRV32 RV32I control CPU (no M extension), 16 KiB IMEM + 16 KiB DMEM in block RAM"</b>
+ <ul><li><b>RV32I:</b> the basic 32-bit integer RISC-V instruction set.</li>
+ <li><b>No M extension:</b> the CPU has <i>no multiply instruction</i>; it multiplies in software, step by step. That is why the CPU alone is very slow, and it is the reason for the accelerator.</li>
+ <li><b>IMEM</b> = instruction memory (the program); <b>DMEM</b> = data memory; <b>16 KiB</b> = 16 × 1024 bytes each; <b>Block RAM (BRAM)</b> = dedicated memory blocks inside the FPGA.</li></ul></li>
+<li><b>"Three FIR engines, selected by CTRL[3:2]: SEQ (1 MAC), PAR (8 MACs + balanced adder tree), PIPE (8 MACs, registered tree, latency 4)"</b>
+ <ul><li><b>CTRL[3:2]:</b> bits 3 and 2 of the control register choose the engine.</li>
+ <li><b>MAC:</b> Multiply-ACcumulate: multiply two numbers and add to a running sum. A filter is just repeated MACs.</li>
+ <li><b>Balanced adder tree:</b> add the 8 products in pairs (8→4→2→1), only 3 levels deep.</li>
+ <li><b>Registered tree:</b> flip-flops between tree levels (pipelining), so each stage is short and the clock can be fast.</li>
+ <li><b>Latency 4:</b> one result takes 4 ticks to come out, but a new one can start every tick.</li></ul></li>
+<li><b>"1 to 32 taps, 1 to 1024 samples per job; generic LANES = 4, 8, 16, 32"</b>
+ <ul><li><b>Taps:</b> number of weights in the filter (we used 8).</li>
+ <li><b>Samples per job:</b> how many inputs are filtered in one run (we used 1024).</li>
+ <li><b>Generic LANES:</b> a Verilog parameter for how many multipliers work in parallel, set at build time (board build = 8).</li></ul></li>
+<li><b>"Exact 32×32 products, 72-bit Q40.32 accumulation, one shift, one saturation"</b>
+ <ul><li>Each multiply is 32-bit × 32-bit = an exact 64-bit result, no rounding.</li>
+ <li>Sums are kept in a 72-bit register so they can never overflow.</li>
+ <li><b>Q40.32:</b> fixed-point with 40 integer bits and 32 fraction bits (Q16.16 × Q16.16 gives 32 fraction bits).</li>
+ <li>At the end: <b>one shift</b> (scale back down) and <b>one saturation</b> (clamp to the 32-bit range).</li></ul></li>
+<li><b>"Hardware cycle counters: CYCLES_TOTAL, COMPUTE_CYCLES, RESULT_COUNT"</b>: the hardware counts how many clock ticks the job took, so speed numbers are measured, not guessed.</li>
+<li><b>"Memory ownership interlock during a job; defined error responses for illegal engine codes, tap counts and accesses"</b>
+ <ul><li><b>Interlock:</b> while the accelerator works, the CPU cannot write its memories, so data can't be corrupted mid-job.</li>
+ <li><b>Defined error responses:</b> an invalid engine (code 11), a bad tap count (0 or above 32) or an illegal access sets an ERROR flag; it never misbehaves silently.</li></ul></li>
+<li><b>"Single 50 MHz clock domain from an MMCM; reset with asynchronous assert and synchronous release"</b>
+ <ul><li><b>Single clock domain:</b> everything runs on one clock, so no clock-crossing bugs.</li>
+ <li><b>MMCM:</b> Mixed-Mode Clock Manager, an FPGA block that turns the board's 100 MHz into 50 MHz.</li>
+ <li><b>Asynchronous assert, synchronous release:</b> reset acts immediately but is released in step with the clock: the industry-standard safe reset that avoids glitches.</li></ul></li>
+<li><b>"Self-checking firmware: rolling checksum vs golden value, UART report at 115200 8N1, 4 status LEDs"</b>
+ <ul><li>Firmware combines all outputs into one <b>checksum</b> and compares it to the known correct value.</li>
+ <li><b>UART:</b> a serial port that prints the report to a PC. <b>115200 8N1</b> = 115,200 bits/s, 8 data bits, no parity, 1 stop bit.</li>
+ <li><b>4 LEDs</b> show boot, busy, done/pass and error.</li></ul></li>
+</ol>
+
+<h3>Configuration table</h3>
+<table>
+<tr><th>Parameter</th><th>Values</th><th>Board build</th><th>Meaning</th></tr>
+<tr><td><code>LANES</code></td><td>4, 8, 16, 32</td><td>8</td><td>Parallel multipliers, set at build time</td></tr>
+<tr><td><code>SYS_CLK_MHZ</code></td><td>100, 50, 25 (guarded)</td><td>50</td><td>System clock; "guarded" = the code refuses any other value</td></tr>
+<tr><td><code>TAP_COUNT</code></td><td>1 to 32, run-time</td><td>8</td><td>Filter length, set by software</td></tr>
+<tr><td><code>SAMPLE_COUNT</code></td><td>1 to 1024, run-time</td><td>1024</td><td>Block length, set by software</td></tr>
+</table>
+
+<h3>Block diagram (right side), top to bottom</h3>
+<ul>
+<li><b>clk_100mhz → MMCM + BUFG (100 → 50 MHz):</b> board clock in, halved by the MMCM. <b>BUFG</b> = global clock buffer that sends the clock across the whole chip.</li>
+<li><b>btn_center → Reset synchroniser (2 flip-flops):</b> the centre button is reset; the 2 flip-flops give the "synchronous release".</li>
+<li><b>nexus32_soc · single 50 MHz clock domain:</b> the whole SoC. Inside: <b>PicoRV32 CPU</b> (RV32I, no multiplier), <b>IMEM</b> and <b>DMEM</b> (16 KiB BRAM each), the <b>System bus / memory-mapped I/O decode</b> (decides which block an address belongs to), <b>UART TX → uart_tx</b> (serial report) and <b>LED status → led[3:0]</b>.</li>
+<li><b>Accelerator shell (fir_seq_accel) · 0x1000_5000:</b> the wrapper and its base address. Inside: <b>Control registers</b> (CTRL, STATUS, counters), <b>Tap BRAM</b> (weights), <b>Sample RAM / Coefficient RAM / Result RAM</b> (inputs, weights, outputs), the <b>Block controller</b> (runs a job of 1–1024 samples and enforces the interlock) and the <b>Architecture selector</b> (CTRL[3:2] = ARCH_SEL) feeding:
+ <ul><li><b>SEQ:</b> 1 MAC, serial, 4 DSP, code 00</li><li><b>PAR:</b> 8 MAC, tree, 32 DSP, code 01</li><li><b>PIPE:</b> 8 MAC, staged, 32 DSP, code 10</li></ul></li>
+</ul>
+
+<h3>Software interface (base 0x1000_5000)</h3>
+<p>How a programmer drives the accelerator. Each register sits at base address + offset.</p>
+<table>
+<tr><th>Offset</th><th>Register</th><th>What it does</th></tr>
+<tr><td><code>0x00</code></td><td>CTRL</td><td>bit 0 = START the job; bit 1 = RESET; bits 3:2 = engine (00 SEQ, 01 PAR, 10 PIPE, 11 = error)</td></tr>
+<tr><td><code>0x04</code></td><td>STATUS</td><td>bit 0 BUSY, bit 1 DONE, bit 2 ERROR. <b>Sticky</b> = stays set until cleared. <b>W1C</b> = Write-1-to-Clear: write 1 to that bit to clear it</td></tr>
+<tr><td><code>0x08</code></td><td>TAP_COUNT</td><td>Number of taps, 1–32</td></tr>
+<tr><td><code>0x18 / 0x20</code></td><td>CYCLES_TOTAL / COMPUTE</td><td>Hardware cycle counters: whole job, and compute part only</td></tr>
+<tr><td><code>0x1C / 0x3C</code></td><td>SAMPLE / RESULT_COUNT</td><td>Samples in the block, and results actually written</td></tr>
+</table>
+<div class="box">Flow: write samples and weights → write TAP_COUNT → write CTRL with START + engine → poll STATUS until DONE → read results and counters.</div>
+
+<h3>Numerical contract</h3>
+<div class="math"><math display="block"><mi>y</mi><mo stretchy="false">[</mo><mi>n</mi><mo stretchy="false">]</mo><mo>=</mo><msub><mi>sat</mi><mn>32</mn></msub><mo>(</mo><mo>(</mo><munder><mo>∑</mo><mi>k</mi></munder><mi>h</mi><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo><mo>·</mo><mi>x</mi><mo stretchy="false">[</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo stretchy="false">]</mo><mo>)</mo><mo>⋙</mo><mn>16</mn><mo>)</mo></math></div>
+<ul>
+<li><math><mi>y</mi><mo stretchy="false">[</mo><mi>n</mi><mo stretchy="false">]</mo></math> = output number <i>n</i>; <math><mi>x</mi><mo stretchy="false">[</mo><mi>n</mi><mo>−</mo><mi>k</mi><mo stretchy="false">]</mo></math> = the input <i>k</i> steps back; <math><mi>h</mi><mo stretchy="false">[</mo><mi>k</mi><mo stretchy="false">]</mo></math> = weight number <i>k</i>.</li>
+<li><math><mo>∑</mo></math> = multiply each pair and add them all (the MACs).</li>
+<li><math><mo>⋙</mo><mn>16</mn></math> = arithmetic shift right by 16 bits, i.e. divide by <math><msup><mn>2</mn><mn>16</mn></msup></math> keeping the sign. It undoes the extra 16 fraction bits from multiplying two Q16.16 numbers.</li>
+<li><math><msub><mi>sat</mi><mn>32</mn></msub></math> = saturate: if the result is too big for 32 bits, clamp it to max/min instead of wrapping around.</li>
+</ul>
+<p>The bullets under it:</p>
+<ul>
+<li><b>"x, h: signed Q16.16, 32 bit (1.0 = 65,536)":</b> each number is a signed 32-bit integer whose lower 16 bits are the fraction. 1.0 is stored as <math><msup><mn>2</mn><mn>16</mn></msup><mo>=</mo><mn>65,536</mn></math>, 0.5 as 32,768. Integer hardware can then do fractional maths.</li>
+<li><b>"products exact (64 bit), sign-extended to 72 bit":</b> no precision lost in multiplying; the result is widened to 72 bits keeping its sign.</li>
+<li><b>"no intermediate rounding or clamping; 64 + log₂32 = 69 ≤ 72 bit, so no overflow":</b> adding up to 32 numbers needs at most <math><msub><mi>log</mi><mn>2</mn></msub><mn>32</mn><mo>=</mo><mn>5</mn></math> extra bits, and <math><mn>64</mn><mo>+</mo><mn>5</mn><mo>=</mo><mn>69</mn><mo>≤</mo><mn>72</mn></math>, so the sum can never overflow.</li>
+<li><b>"one arithmetic shift (floor), one int32 saturation":</b> rounding happens only once, at the end; floor = always round down.</li>
+<li><b>"serial sum, tree and pipelined tree are bit-identical":</b> because the integer sum is exact, the order of adding doesn't matter, so all 3 engines give exactly the same bits. This is the core promise of the project.</li>
+</ul>
+
+<h3>Footer</h3>
+<p>The project (Mini Project-II, Dept. of ECE, Vasavi College of Engineering (A)), the team (P. Aneesh, Sai Manish, Chakshu Varma), the Coordinator (Dr. M. Praveen Kumar) and the repo github.com/Aneeshparveda/NEXUS-32. <b>MIT</b> = open-source licence: anyone can use the code if they keep the credit.</p>
+
+<h2 class="pb">PAGE 2</h2>
+
+<h3>Performance (1024 samples, 8 taps) <span class="tag m">MEAS</span></h3>
+<table>
+<tr><th>Engine</th><th>CYCLES_TOTAL</th><th>Cycles / output</th><th>Time @ 50 MHz</th><th>vs SEQ</th></tr>
+<tr><td>SEQ</td><td>14,352</td><td>≈ 14.0</td><td>287.0 µs</td><td>1.00×</td></tr>
+<tr><td>PAR</td><td><b>5,136</b></td><td>≈ 5.0</td><td>102.7 µs</td><td><b>2.79×</b></td></tr>
+<tr><td>PIPE</td><td>9,232</td><td>≈ 9.0</td><td>184.6 µs</td><td>1.55×</td></tr>
+<tr><td>CPU alone <span class="tag s">SIM</span></td><td>13,289,345</td><td>≈ 12,978</td><td>265.8 ms</td><td>—</td></tr>
+</table>
+<ul>
+<li><b>CYCLES_TOTAL:</b> read straight from the hardware counter on the board.</li>
+<li><b>Cycles / output:</b> total ÷ 1024, e.g. <math><mn>14,352</mn><mo>/</mo><mn>1024</mn><mo>≈</mo><mn>14.0</mn></math>.</li>
+<li><b>Time:</b> cycles ÷ 50 MHz, e.g. <math><mn>14,352</mn><mo>/</mo><mo>(</mo><mn>50</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mo>)</mo><mo>=</mo><mn>287.0</mn><mspace width="0.2em"/><mi>µs</mi></math>.</li>
+<li><b>vs SEQ:</b> SEQ cycles ÷ engine cycles, e.g. <math><mn>14,352</mn><mo>/</mo><mn>5,136</mn><mo>=</mo><mn>2.79</mn></math>.</li>
+<li><b>Why does PIPE (9.0) lose to PAR (5.0)?</b> The shell feeds PIPE one window at a time and waits, so the assembly line is mostly empty. Kept full it gives 1 result per tick (shown in simulation). It is listed as a limitation below.</li>
+<li><b>CPU alone <span class="tag s">SIM</span>:</b> 13.3 million cycles, because without a multiply instruction it multiplies bit by bit. That is about <b>2,588×</b> slower than PAR, which we round to ~2,600×. It comes from simulation, not the board.</li>
+<li><b>Bar chart:</b> the same cycles as bars; shorter = faster.</li>
+<li><b>"All three engines: check = PASS, checksum 0xb2be7f16, identical to RTL simulation":</b> all three produced the same checksum, equal to the Verilog (RTL) simulation's. Board = simulation.</li>
+</ul>
+
+<h3>Area (routed, LANES = 8)</h3>
+<p>"Area" = how much of the chip each block uses. <b>LUT</b> = Look-Up Table, the FPGA's basic logic cell. <b>FF</b> = Flip-Flop, a 1-bit storage element. <b>DSP</b> = hard multiplier block. <b>BRAM</b> = block memory.</p>
+<table>
+<tr><th>Block</th><th>LUT</th><th>FF</th><th>DSP</th><th>BRAM</th></tr>
+<tr><td>Total design</td><td>4,695</td><td>3,614</td><td>68</td><td>13</td></tr>
+<tr><td>% of XC7A35T</td><td>22.6 %</td><td>8.7 %</td><td>75.6 %</td><td>26 %</td></tr>
+<tr><td>PAR engine</td><td>1,048</td><td>35</td><td>32</td><td>0</td></tr>
+<tr><td>PIPE engine</td><td>1,182</td><td>774</td><td>32</td><td>0</td></tr>
+<tr><td>SEQ engine</td><td>366</td><td>157</td><td>4</td><td>0</td></tr>
+<tr><td>PicoRV32 CPU</td><td>968</td><td>509</td><td>0</td><td>0</td></tr>
+</table>
+<ul>
+<li><b>DSP is the tight resource:</b> 75.6 % of the chip's multipliers are used.</li>
+<li><b>PIPE has many flip-flops (774):</b> pipelining adds registers between stages; that is the cost of its high clock.</li>
+<li><b>PAR has almost no flip-flops (35):</b> it is one big block of logic in one tick.</li>
+<li><b>SEQ is tiny</b> (4 DSP, 366 LUT): cheapest, slowest.</li>
+<li><b>Why 4 DSP per 32×32 multiply?</b> One DSP48E1 multiplies 25×18 bits, so a full 32×32 multiply needs 4. Eight multipliers × 4 = 32 DSP for PAR and PIPE.</li>
+</ul>
+
+<h3>Timing and power</h3>
+<table>
+<tr><th style="width:26%">Row</th><th>Meaning</th></tr>
+<tr><td>System clock 50 MHz (MMCM ×10, ÷20)</td><td>The MMCM multiplies 100 MHz by 10 (1000 MHz inside), then divides by 20 → 50 MHz.</td></tr>
+<tr><td>WNS / TNS +0.468 / 0.000 ns</td><td>WNS: worst <b>setup</b> slack is positive → pass. TNS (Total Negative Slack, the sum of all failures) = 0. Setup = data arrives in time before the clock edge.</td></tr>
+<tr><td>WHS / THS +0.014 / 0.000 ns</td><td>Same for <b>hold</b>: data must stay stable just after the clock edge. Positive → pass.</td></tr>
+<tr><td>Failing endpoints 0 of 14,439</td><td>Vivado checked 14,439 timing paths; none fail.</td></tr>
+<tr><td>Critical path</td><td>The slowest path is SEQ's final MAC + shift + saturate: <b>19.453 ns</b>, just under the 20 ns tick, 30 logic levels deep (18 CARRY4 = fast adder chains, 2 DSP). This path is why we run at 50, not 100 MHz.</td></tr>
+<tr><td>Engine-alone Fmax <span class="tag e">EST</span></td><td>Each engine built on its own (out-of-context): SEQ ≈ 69, PAR ≈ 58, PIPE ≈ 197 MHz. PIPE is fastest per tick thanks to pipelining. Tool estimate, not run on the board.</td></tr>
+<tr><td>On-chip power <span class="tag e">EST</span></td><td>0.194 W total (Vivado estimate). The MMCM alone takes 0.106 W = 87 % of dynamic (switching) power.</td></tr>
+<tr><td>Die temperature <span class="tag m">MEAS</span></td><td>33.3 °C, read live from the chip's built-in <b>XADC</b> temperature sensor.</td></tr>
+</table>
+
+<h3>Verification status (how we proved it correct, layer by layer)</h3>
+<table>
+<tr><th>Level</th><th>Result</th><th>Meaning</th></tr>
+<tr><td>Golden model (Python)</td><td>34 unit tests PASS</td><td>The answer key itself is tested.</td></tr>
+<tr><td>Engines vs model</td><td>1,034 vectors, 0 mismatches</td><td>1,034 test cases; every engine output matched Python exactly.</td></tr>
+<tr><td>3-way differential, LANES 4–32</td><td>78 / 79 / 79 / 78 PASS</td><td>The three engines compared with each other at LANES = 4, 8, 16, 32.</td></tr>
+<tr><td>Verification closure gate</td><td>15 PASS, 0 FAIL</td><td>The final checklist of 15 test groups.</td></tr>
+<tr><td>SoC + CPU + fault paths</td><td>smoke, multi-arch, faults, sub-word, protected access: PASS</td><td>Whole-chip tests: basic run (smoke), all 3 engines, error cases, byte/half-word accesses (sub-word), the memory interlock (protected access).</td></tr>
+<tr><td>Lint</td><td>Verilator --Wall, reviewed baseline</td><td>Code-quality checker with all warnings on; any new warning fails the build.</td></tr>
+<tr><td>Silicon (Basys 3)</td><td>82 / 82 PASS, cycles = simulation</td><td>On the real chip all checks pass and cycle counts equal the simulation.</td></tr>
+</table>
+<p><b>"Full regression (make test) re-run 3 Dec 2026: exit 0 in 2 min 20 s":</b> the whole test suite was re-run that day and passed (exit 0 = success).</p>
+
+<h3>Reproducibility (anyone can rebuild and check it)</h3>
+<ul>
+<li><b>Git repo, MIT licence; PicoRV32 pinned to commit ef203c2b:</b> a fixed, known CPU version, so results don't change if upstream changes.</li>
+<li><b>Dockerfile (Ubuntu 24.04, Icarus, Verilator, RISC-V GCC):</b> a ready-made environment with all tools. Icarus = Verilog simulator, Verilator = fast simulator and linter, RISC-V GCC = the firmware compiler.</li>
+<li><b>GitHub Actions CI on every push and PR:</b> tests run automatically on every code change.</li>
+<li><b>Bitstream SHA-256 47778f08…6f43d, 2,192,118 bytes:</b> the bitstream is the file loaded into the FPGA; its SHA-256 fingerprint proves which exact file ran on the board.</li>
+<li><b>Evidence manifest with screenshots and UART log:</b> the proof files are stored and listed.</li>
+</ul>
+
+<h3>Known limitations and roadmap (honest gaps, next steps)</h3>
+<ol>
+<li><b>50 MHz:</b> SEQ's last stage does multiply + shift + saturate in one tick, which limits the clock. Fix: use the DSP's internal pipeline registers (<b>MREG/PREG</b>) and split post-processing into its own stage. Target 100 MHz.</li>
+<li><b>Serialised shell:</b> only one window is "in flight" at a time, hiding PIPE's 1-result-per-tick ability. Fix: allow multiple windows at once.</li>
+<li><b>No DMA / AXI yet:</b> the CPU copies data into the accelerator memories itself (over MMIO), which is slow. Next: <b>AXI4-Lite</b> for control, <b>AXI-Stream</b> for data, and a <b>DMA</b> engine that moves data without the CPU. AXI is the industry-standard ARM bus.</li>
+<li><b>Power is an estimate:</b> not measured. Code-coverage % and <b>formal properties</b> (mathematical proofs of correctness) are not reported yet.</li>
+</ol>
+
+<h3>Footer legend</h3>
+<p><span class="tag m">MEAS</span> measured on the board or from the routed report · <span class="tag s">SIM</span> RTL simulation · <span class="tag e">EST</span> tool estimate. Board run 13 Nov 2026, LANES = 8, 50 MHz, part <b>xc7a35tcpg236-1</b> (CPG236 = the 236-pin package, -1 = speed grade).</p>
+
+<div class="say"><b>Say it in one line:</b> "Our CPU can't multiply, so we built 3 hardware filter engines, put them all on one real FPGA, raced them on the same data, and proved they give identical answers. PAR is 2.79× faster than SEQ and about 2,600× faster than the CPU alone, all matching simulation tick for tick."</div>
+</body></html>

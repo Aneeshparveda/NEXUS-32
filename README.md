@@ -18,6 +18,14 @@
 </p>
 
 <p align="center">
+  <a href="https://nexus32.vercel.app"><b>Live demo</b></a> ·
+  <a href="https://nexus32-pitch.vercel.app"><b>3D pitch</b></a> ·
+  <a href="docs/expo/">Expo guides</a> ·
+  <a href="docs/industry-kit/">Product brief</a> ·
+  <a href="https://github.com/Aneeshparveda/NEXUS-32/releases/tag/miniproject2-report-2026-11">Mini Project-II report</a>
+</p>
+
+<p align="center">
   <a href="#-boot-sequence">Boot</a> ·
   <a href="#-system-map">System map</a> ·
   <a href="#-the-three-engines">Engines</a> ·
@@ -140,7 +148,12 @@ Verilator, and a RISC-V toolchain (`riscv64-elf-*` or `riscv64-unknown-elf-*`).
 make setup        # once, networked: pinned PicoRV32 + firmware images
 make test         # the offline regression gate (what CI runs)
 make soc-demo     # watch the board demo print through a simulated UART
+bash scripts/live_regression.sh   # 30 s live verification demo (--full adds make test)
 ```
+
+The live demo page (`demo/nexus32_live_demo.html`, also at https://nexus32.vercel.app) and
+the 3D pitch deck (`site/pitch/`, also at https://nexus32-pitch.vercel.app) open offline
+from disk in Chrome or Edge.
 
 Prefer containers? The Docker image runs the same gate:
 
@@ -293,6 +306,8 @@ a bitstream, board programming or physical validation.
 - [x] Basys 3 integration, self-reporting UART demo, one-click Windows Vivado evidence flow
 - [x] **First Vivado run:** utilization, timing, bitstream for LANES 4 and 8 (50 MHz met; 100 MHz misses)
 - [x] **First silicon:** Basys 3, LEDs, UART `NEXUS32 RESULT: PASS`, dated photos (2026-11-13)
+- [x] **Project expo (2026-11-14):** live board demo, [demo page](https://nexus32.vercel.app), [expo guides](docs/expo/)
+- [x] **Mini Project-II report** (IEEE-style paper, 18 figures) on the [release page](https://github.com/Aneeshparveda/NEXUS-32/releases/tag/miniproject2-report-2026-11); [3D pitch](https://nexus32-pitch.vercel.app) and [product brief](docs/industry-kit/)
 - [ ] Data-driven upgrades: pipeline the sequential engine's multiply-accumulate (the 50 MHz critical path) for 100 MHz, a streaming shell so the race shows true engine throughput
 - [ ] v1.0.0 release with real Vivado numbers and per-architecture bitstreams
 - [ ] Beyond: UART command channel, C firmware, formal properties, power analysis

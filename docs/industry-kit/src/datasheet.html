@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Product Brief</title>
+<style>
+@page { size: A4; margin: 11mm 12mm 12mm 12mm; }
+*{box-sizing:border-box}
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#13222b;font-size:9.2pt;line-height:1.38;margin:0}
+.band{background:#0e2a36;color:#eaf4f7;padding:12px 16px 11px;border-radius:6px;display:flex;justify-content:space-between;align-items:flex-end}
+.band h1{margin:0;font-size:22pt;letter-spacing:-.4px}
+.band .tag{font-size:9pt;color:#7fd6c2;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.band .r{text-align:right;font-size:8.6pt;color:#b9d3dc}
+.lead{font-size:10.4pt;margin:9px 0 8px;line-height:1.42}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g32{display:grid;grid-template-columns:1.12fr 1fr;gap:14px}
+h2{font-size:10.6pt;margin:10px 0 4px;padding-bottom:2px;border-bottom:1.6px solid #0b5fa5;color:#0d2b33;text-transform:uppercase;letter-spacing:.06em}
+ul{margin:3px 0 4px;padding-left:15px}li{margin:1.5px 0}
+table{border-collapse:collapse;width:100%;font-size:8.4pt;margin:3px 0 5px}
+th,td{border:1px solid #c9d3d8;padding:2.5px 5px;text-align:left;vertical-align:top}
+th{background:#eaf2f3;font-size:7.8pt;text-transform:uppercase;letter-spacing:.04em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:8pt}
+img{width:100%;display:block}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0 4px}
+.kpi{border:1px solid #c9d3d8;border-radius:6px;padding:6px 8px}
+.kpi b{display:block;font-size:14pt;letter-spacing:-.3px}
+.kpi span{font-size:7.6pt;color:#53636d}
+.cap{font-size:7.6pt;color:#53636d;text-align:center;margin-top:2px}
+.lbl{display:inline-block;font-size:6.8pt;font-weight:700;padding:0 4px;border-radius:3px;vertical-align:1px}
+.m{background:#dcf2e1;color:#1c6b31}.s{background:#e1eafb;color:#21499a}.e{background:#fdebc8;color:#8a5300}
+.pb{break-before:page}
+.foot{font-size:7.4pt;color:#6b7a83;border-top:1px solid #d6dee2;margin-top:6px;padding-top:3px}
+.box{border:1px solid #c9d3d8;border-radius:6px;padding:6px 9px}
+</style></head><body>
+
+<div class="band">
+ <div><div class="tag">Product brief · FIR accelerator subsystem</div><h1>NEXUS-32</h1></div>
+ <div class="r">RISC-V SoC · 3 runtime-selectable FIR engines<br>Artix-7 XC7A35T (Basys 3) · Vivado 2024.2 · Rev. e17d20b</div>
+</div>
+
+<p class="lead">NEXUS-32 is a PicoRV32-based RISC-V system-on-chip with three FIR accelerator micro-architectures, <b>sequential (SEQ)</b>, <b>parallel (PAR)</b> and <b>pipelined (PIPE)</b>, behind one memory-mapped shell. Software selects the engine at run time. All engines obey one <b>bit-exact Q16.16 contract</b>, checked against a Python golden model, so the area-versus-speed trade-off is measured like for like on the same silicon.</p>
+
+<div class="kpis">
+ <div class="kpi"><b>82 / 82</b><span>board self-check PASS <span class="lbl m">MEAS</span></span></div>
+ <div class="kpi"><b>+0.468 ns</b><span>WNS at 50 MHz, routed</span></div>
+ <div class="kpi"><b>68 / 90</b><span>DSP48E1 slices used</span></div>
+ <div class="kpi"><b>2.79×</b><span>PAR vs SEQ, same SoC <span class="lbl m">MEAS</span></span></div>
+ <div class="kpi"><b>15 / 15</b><span>verification closure gate <span class="lbl s">SIM</span></span></div>
+</div>
+
+<div class="g32">
+<div>
+ <h2>Features</h2>
+ <ul>
+  <li>PicoRV32 RV32I control CPU (no M extension), 16 KiB IMEM + 16 KiB DMEM in block RAM</li>
+  <li>Three FIR engines, selected by <span class="mono">CTRL[3:2]</span>: SEQ (1 MAC), PAR (8 MACs + balanced adder tree), PIPE (8 MACs, registered tree, latency 4)</li>
+  <li>1 to 32 taps, 1 to 1024 samples per job; generic <span class="mono">LANES</span> = 4, 8, 16, 32</li>
+  <li>Exact 32×32 products, 72-bit Q40.32 accumulation, one shift, one saturation</li>
+  <li>Hardware cycle counters: <span class="mono">CYCLES_TOTAL</span>, <span class="mono">COMPUTE_CYCLES</span>, <span class="mono">RESULT_COUNT</span></li>
+  <li>Memory ownership interlock during a job; defined error responses for illegal engine codes, tap counts and accesses</li>
+  <li>Single 50 MHz clock domain from an MMCM; reset with asynchronous assert and synchronous release</li>
+  <li>Self-checking firmware: rolling checksum vs golden value, UART report at 115200 8N1, 4 status LEDs</li>
+ </ul>
+ <h2>Configuration</h2>
+ <table>
+  <tr><th>Parameter</th><th>Values</th><th>Board build</th></tr>
+  <tr><td><span class="mono">LANES</span></td><td>4, 8, 16, 32</td><td><b>8</b></td></tr>
+  <tr><td><span class="mono">SYS_CLK_MHZ</span></td><td>100, 50, 25 (guarded)</td><td><b>50</b></td></tr>
+  <tr><td><span class="mono">TAP_COUNT</span></td><td>1 to 32, run-time</td><td>8</td></tr>
+  <tr><td><span class="mono">SAMPLE_COUNT</span></td><td>1 to 1024, run-time</td><td>1024</td></tr>
+ </table>
+</div>
+<div>
+ <img src="../../NEXUS32_MiniProject2_Report/fig/fA.png" alt="NEXUS-32 block diagram">
+ <div class="cap">Block diagram as built on the Basys 3</div>
+</div>
+</div>
+
+<div class="g2">
+<div>
+ <h2>Software interface (base 0x1000_5000)</h2>
+ <table>
+  <tr><th>Offset</th><th>Register</th><th>Function</th></tr>
+  <tr><td class="mono">0x00</td><td>CTRL</td><td>b0 START, b1 RESET, b3:2 ARCH_SEL (00 SEQ, 01 PAR, 10 PIPE, 11 error)</td></tr>
+  <tr><td class="mono">0x04</td><td>STATUS</td><td>b0 BUSY, b1 DONE, b2 ERROR (sticky, W1C)</td></tr>
+  <tr><td class="mono">0x08</td><td>TAP_COUNT</td><td>1 to 32</td></tr>
+  <tr><td class="mono">0x18 / 0x20</td><td>CYCLES_TOTAL / COMPUTE</td><td>hardware cycle counters</td></tr>
+  <tr><td class="mono">0x1C / 0x3C</td><td>SAMPLE / RESULT_COUNT</td><td>block length / results committed</td></tr>
+ </table>
+</div>
+<div>
+ <h2>Numerical contract</h2>
+ <div class="box">
+ <p style="margin:2px 0" class="mono">y[n] = sat32( ( Σ h[k]·x[n−k] ) &gt;&gt;&gt; 16 )</p>
+ <ul>
+  <li>x, h: signed Q16.16, 32 bit (1.0 = 65,536)</li>
+  <li>products exact (64 bit), sign-extended to 72 bit</li>
+  <li>no intermediate rounding or clamping; 64 + log₂32 = 69 ≤ 72 bit, so no overflow</li>
+  <li>one arithmetic shift (floor), one int32 saturation</li>
+  <li>serial sum, tree and pipelined tree are bit-identical</li>
+ </ul>
+ </div>
+</div>
+</div>
+<div class="foot">NEXUS-32 · Mini Project-II, Dept. of ECE, Vasavi College of Engineering (A) · P. Aneesh, Sai Manish, Chakshu Varma · Coordinator: Dr. M. Praveen Kumar · github.com/Aneeshparveda/NEXUS-32 (MIT)</div>
+
+<!-- ================= PAGE 2 ================= -->
+<div class="pb"></div>
+<div class="g2">
+<div>
+ <h2>Performance (1024 samples, 8 taps) <span class="lbl m">MEAS</span></h2>
+ <table>
+  <tr><th>Engine</th><th class="n">cycles_total</th><th class="n">cycles / output</th><th class="n">time @ 50 MHz</th><th class="n">vs SEQ</th></tr>
+  <tr><td>SEQ</td><td class="n">14,352</td><td class="n">≈ 14.0</td><td class="n">287.0 µs</td><td class="n">1.00×</td></tr>
+  <tr><td>PAR</td><td class="n"><b>5,136</b></td><td class="n">≈ 5.0</td><td class="n">102.7 µs</td><td class="n"><b>2.79×</b></td></tr>
+  <tr><td>PIPE</td><td class="n">9,232</td><td class="n">≈ 9.0</td><td class="n">184.6 µs</td><td class="n">1.55×</td></tr>
+  <tr><td>CPU alone <span class="lbl s">SIM</span></td><td class="n">13,289,345</td><td class="n">≈ 12,978</td><td class="n">265.8 ms</td><td class="n">—</td></tr>
+ </table>
+ <img src="../../NEXUS32_MiniProject2_Report/fig/fI.png" alt="cycles" style="width:88%;margin:0 auto">
+ <div class="cap">All three engines: check = PASS, checksum 0xb2be7f16, identical to RTL simulation</div>
+</div>
+<div>
+ <h2>Area (routed, LANES = 8)</h2>
+ <table>
+  <tr><th>Block</th><th class="n">LUT</th><th class="n">FF</th><th class="n">DSP</th><th class="n">BRAM</th></tr>
+  <tr><td>Total design</td><td class="n">4,695</td><td class="n">3,614</td><td class="n">68</td><td class="n">13</td></tr>
+  <tr><td>% of XC7A35T</td><td class="n">22.6 %</td><td class="n">8.7 %</td><td class="n">75.6 %</td><td class="n">26 %</td></tr>
+  <tr><td>PAR engine</td><td class="n">1,048</td><td class="n">35</td><td class="n">32</td><td class="n">0</td></tr>
+  <tr><td>PIPE engine</td><td class="n">1,182</td><td class="n">774</td><td class="n">32</td><td class="n">0</td></tr>
+  <tr><td>SEQ engine</td><td class="n">366</td><td class="n">157</td><td class="n">4</td><td class="n">0</td></tr>
+  <tr><td>PicoRV32 CPU</td><td class="n">968</td><td class="n">509</td><td class="n">0</td><td class="n">0</td></tr>
+ </table>
+ <img src="../../NEXUS32_MiniProject2_Report/fig/fK.png" alt="resources" style="width:80%;margin:0 auto">
+</div>
+</div>
+
+<div class="g2">
+<div>
+ <h2>Timing and power</h2>
+ <table>
+  <tr><td>System clock</td><td>50 MHz (MMCM ×10, ÷20; single domain)</td></tr>
+  <tr><td>WNS / TNS</td><td>+0.468 ns / 0.000 ns</td></tr>
+  <tr><td>WHS / THS</td><td>+0.014 ns / 0.000 ns</td></tr>
+  <tr><td>Failing endpoints</td><td>0 of 14,439</td></tr>
+  <tr><td>Critical path</td><td>SEQ final MAC + shift + saturate: 19.453 ns, 30 levels (18 CARRY4, 2 DSP)</td></tr>
+  <tr><td>Engine-alone Fmax <span class="lbl e">EST</span></td><td>SEQ ≈ 69, PAR ≈ 58, PIPE ≈ 197 MHz (out-of-context)</td></tr>
+  <tr><td>On-chip power <span class="lbl e">EST</span></td><td>0.194 W (MMCM 0.106 W = 87 % of dynamic)</td></tr>
+  <tr><td>Die temperature <span class="lbl m">MEAS</span></td><td>33.3 °C (XADC, live)</td></tr>
+ </table>
+</div>
+<div>
+ <h2>Verification status</h2>
+ <table>
+  <tr><th>Level</th><th>Result</th></tr>
+  <tr><td>Golden model (Python)</td><td>34 unit tests PASS</td></tr>
+  <tr><td>Engines vs model</td><td>1,034 vectors, 0 mismatches</td></tr>
+  <tr><td>3-way differential, LANES 4–32</td><td>78 / 79 / 79 / 78 cases PASS</td></tr>
+  <tr><td>Verification closure gate</td><td>15 PASS, 0 FAIL</td></tr>
+  <tr><td>SoC + CPU + fault paths</td><td>smoke, multi-arch, faults, sub-word, protected access: PASS</td></tr>
+  <tr><td>Lint</td><td>Verilator --Wall, gated by reviewed baseline</td></tr>
+  <tr><td>Silicon (Basys 3)</td><td>82 / 82 PASS, cycles = simulation</td></tr>
+ </table>
+ <p style="margin:2px 0;font-size:8pt">Full regression (<span class="mono">make test</span>) re-run 3 Dec 2026: exit 0 in 2 min 20 s.</p>
+</div>
+</div>
+
+<div class="g2">
+<div>
+ <h2>Reproducibility</h2>
+ <ul>
+  <li>Git repository, MIT licence; PicoRV32 pinned to commit <span class="mono">ef203c2b</span></li>
+  <li>Dockerfile (Ubuntu 24.04, Icarus, Verilator, RISC-V GCC); GitHub Actions CI on every push and PR</li>
+  <li>Bitstream SHA-256 <span class="mono">47778f08…6f43d</span>, 2,192,118 bytes; evidence manifest with screenshots and UART log</li>
+ </ul>
+</div>
+<div>
+ <h2>Known limitations and roadmap</h2>
+ <ul>
+  <li><b>50 MHz:</b> single-cycle SEQ final stage; fix with DSP MREG/PREG and a separate post-process stage (target 100 MHz)</li>
+  <li><b>Serialised shell:</b> one window in flight hides PIPE's 1/cycle throughput; add multiple outstanding windows</li>
+  <li><b>No DMA / AXI yet:</b> CPU loads RAMs over MMIO; AXI4-Lite + AXI-Stream + DMA next</li>
+  <li><b>Power is an estimate;</b> coverage % and formal properties not yet reported</li>
+ </ul>
+</div>
+</div>
+<div class="foot">Labels: <span class="lbl m">MEAS</span> measured on the board or routed report · <span class="lbl s">SIM</span> RTL simulation · <span class="lbl e">EST</span> tool estimate. Board run 13 Nov 2026 (LANES = 8, 50 MHz, xc7a35tcpg236-1).</div>
+</body></html>

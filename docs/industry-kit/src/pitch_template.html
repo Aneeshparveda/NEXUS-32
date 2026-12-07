@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Pitch Deck</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root{--ink:#13222b;--muted:#53636d;--line:#cfd8dd;--soft:#f3f7f9;--acc:#0b5fa5;--seq:#d9861a;--par:#2b74cc;--pipe:#0f9a7e;--cpu:#3b9446;--mem:#7a5cc2;--crit:#d23b3b;--ok:#1c6b31}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+.slide{width:1280px;height:720px;position:relative;overflow:hidden;break-after:page;background:#fff}
+.slide:last-child{break-after:auto}
+.hd{position:absolute;left:56px;right:56px;top:34px}
+.kick{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h2{font-size:38px;margin:6px 0 0;letter-spacing:-.5px;line-height:1.12}
+.body{position:absolute;left:56px;right:56px;top:136px;bottom:100px}
+.say{position:absolute;left:0;right:0;bottom:0;height:82px;background:#0e2a36;color:#e8f2f5;padding:13px 56px 0;font-size:15.5px;line-height:1.38}
+.say b{color:#7fd6c2;letter-spacing:.08em;font-size:12px;margin-right:8px}
+.pn{position:absolute;right:56px;top:40px;font-size:13px;color:var(--muted)}
+.cols{display:grid;gap:34px;height:100%}
+.c2{grid-template-columns:1fr 1fr}.c32{grid-template-columns:1.25fr 1fr}.c23{grid-template-columns:1fr 1.25fr}.c3{grid-template-columns:1fr 1fr 1fr}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:#fff}
+.card h3{margin:0 0 8px;font-size:23px}
+.big{font-size:24px;line-height:1.45}
+.mid{font-size:20px;line-height:1.45}
+.small{font-size:14px;color:var(--muted);line-height:1.4}
+ul.b{margin:6px 0;padding-left:24px;font-size:21px;line-height:1.5}
+ul.b li{margin:6px 0}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;vertical-align:3px;letter-spacing:.03em}
+.meas{background:#dcf2e1;color:#1c6b31}.sim{background:#e1eafb;color:#21499a}.est{background:#fdebc8;color:#8a5300}
+.dark{background:linear-gradient(135deg,#0e2a36 0%,#123d4e 62%,#0b5fa5 150%);color:#eaf4f7}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace}
+.n{font-variant-numeric:tabular-nums}
+svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+.analogy{background:#fff7e8;border:1px solid #f0d49a;border-radius:14px;padding:14px 18px;font-size:19px;line-height:1.45}
+.analogy b{color:#8a5300}
+.chk{color:var(--ok);font-weight:800}
+table.t{border-collapse:collapse;width:100%;font-size:18px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left}
+table.t th{background:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+</style></head><body>
+
+<!-- 1 TITLE -->
+<section class="slide dark">
+ <div style="position:absolute;left:72px;top:62px;right:72px">
+  <div class="kick" style="color:#7fd6c2">Mini Project-II · Dept. of ECE · Vasavi College of Engineering</div>
+  <div style="font-size:88px;font-weight:800;letter-spacing:-2px;margin-top:12px">NEXUS-32</div>
+  <div style="font-size:34px;line-height:1.28;max-width:1050px;margin-top:4px">Three ways to build the same chip helper,<br>raced fairly on one real chip.</div>
+  <div style="font-size:19px;color:#b9d3dc;margin-top:18px">A small RISC-V processor plus three signal-cleaning circuits, running on a Basys 3 FPGA board</div>
+ </div>
+ <div style="position:absolute;left:72px;right:72px;bottom:118px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px">
+  <div style="border:1px solid #3d6a7a;border-radius:12px;padding:14px 16px"><div style="font-size:34px;font-weight:800;color:#62f0b8">2.8×</div><div style="color:#b9d3dc;font-size:15px">fastest helper vs simplest, on the real chip</div></div>
+  <div style="border:1px solid #3d6a7a;border-radius:12px;padding:14px 16px"><div style="font-size:34px;font-weight:800">82 / 82</div><div style="color:#b9d3dc;font-size:15px">self-checks passed on the board</div></div>
+  <div style="border:1px solid #3d6a7a;border-radius:12px;padding:14px 16px"><div style="font-size:34px;font-weight:800">Exact match</div><div style="color:#b9d3dc;font-size:15px">computer prediction = real chip</div></div>
+  <div style="border:1px solid #3d6a7a;border-radius:12px;padding:14px 16px"><div style="font-size:34px;font-weight:800">≈ 2,600×</div><div style="color:#b9d3dc;font-size:15px">faster than the processor alone (simulation)</div></div>
+ </div>
+ <div style="position:absolute;left:72px;bottom:52px;font-size:17px;color:#b9d3dc">P. Aneesh · Sai Manish · Chakshu Varma &nbsp;|&nbsp; Coordinator: Dr. M. Praveen Kumar</div>
+</section>
+
+<!-- 2 PROBLEM -->
+<section class="slide">
+ <div class="hd"><div class="kick">The everyday problem</div><h2>Every sensor gives a messy signal</h2></div><div class="pn">2</div>
+ <div class="body"><div class="cols c32">
+  <div>
+   <svg viewBox="0 0 1100 540" style="width:100%">
+    <text x="0" y="30" font-size="34" font-weight="700" fill="#d23b3b">What the sensor gives: heartbeat + buzz + noise</text>
+    <polyline points="{{NOISY}}" fill="none" stroke="#d23b3b" stroke-width="3" stroke-linejoin="round"/>
+    <text x="0" y="300" font-size="34" font-weight="700" fill="#0f9a7e">After our filter: the heartbeat is clear</text>
+    <polyline points="{{CLEAN}}" fill="none" stroke="#0f9a7e" stroke-width="4.5" stroke-linejoin="round"/>
+   </svg>
+   <div class="small">Illustration: a synthetic heartbeat with a mains-style buzz and random noise, cleaned by a real 8-tap filter (the same multiply-and-add the chip does).</div>
+  </div>
+  <div>
+   <ul class="b">
+    <li>A heart monitor picks up a <b>buzz from the wall power</b>.</li>
+    <li>A phone mic picks up <b>wind and traffic</b>.</li>
+    <li>A car sensor <b>shakes with the engine</b>.</li>
+   </ul>
+   <div class="card" style="margin-top:18px"><div class="mid">Cleaning a signal is called <b>filtering</b>. Inside, it is just two operations: <b>multiply and add</b>, repeated millions of times.</div></div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Every sensor around us gives a noisy signal. The red line is a heartbeat buried in noise; the green line is the same signal after a filter. Cleaning signals like this is what our chip does, and inside it is just multiplying and adding, millions of times."</div>
+</section>
+
+<!-- 3 HOW A FILTER WORKS -->
+<section class="slide">
+ <div class="hd"><div class="kick">The idea in one picture</div><h2>A filter is a weighted average of the latest readings</h2></div><div class="pn">3</div>
+ <div class="body">
+  <svg viewBox="0 0 1168 270" style="width:100%;height:270px">
+   <defs><marker id="a3" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto"><path d="M0,1 L16,8 L0,15 z" fill="#333"/></marker></defs>
+   <text x="4" y="22" font-size="19" fill="#53636d">the last 8 readings (newest first)</text>
+   <g font-size="22" text-anchor="middle" font-weight="700">
+    <rect x="0" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="52" y="82">x₁</text>
+    <rect x="118" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="170" y="82">x₂</text>
+    <rect x="236" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="288" y="82">x₃</text>
+    <rect x="354" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="406" y="82">x₄</text>
+    <rect x="472" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="524" y="82">x₅</text>
+    <rect x="590" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="642" y="82">x₆</text>
+    <rect x="708" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="760" y="82">x₇</text>
+    <rect x="826" y="40" width="104" height="66" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="878" y="82">x₈</text>
+   </g>
+   <g font-size="19" text-anchor="middle" fill="#2b74cc" font-weight="700">
+    <text x="52" y="140">× w₁</text><text x="170" y="140">× w₂</text><text x="288" y="140">× w₃</text><text x="406" y="140">× w₄</text><text x="524" y="140">× w₅</text><text x="642" y="140">× w₆</text><text x="760" y="140">× w₇</text><text x="878" y="140">× w₈</text>
+   </g>
+   <g stroke="#333" stroke-width="2" fill="none"><path d="M52,152 L465,218 M170,152 L465,218 M288,152 L465,218 M406,152 L465,218 M524,152 L465,218 M642,152 L465,218 M760,152 L465,218 M878,152 L465,218"/></g>
+   <circle cx="465" cy="232" r="30" fill="#e8f1fb" stroke="#2b74cc" stroke-width="3"/><text x="465" y="243" font-size="32" text-anchor="middle" font-weight="800">Σ</text>
+   <line x1="495" y1="232" x2="640" y2="232" stroke="#333" stroke-width="2.5" marker-end="url(#a3)"/>
+   <rect x="646" y="200" width="220" height="64" rx="12" fill="#e3f4ee" stroke="#0f9a7e" stroke-width="3"/><text x="756" y="241" font-size="22" text-anchor="middle" font-weight="700">one clean value</text>
+   <text x="960" y="82" font-size="18" fill="#53636d">← new reading slides in,</text><text x="960" y="106" font-size="18" fill="#53636d">oldest drops out</text>
+  </svg>
+  <div class="cols c2" style="height:auto;margin-top:6px">
+   <div class="analogy"><b>Everyday version:</b> like your final grade from your last 8 tests, where each test has its own weight. Multiply each score by its weight, then add them all up.</div>
+   <div class="card"><div class="mid"><b>8 multiplications + 8 additions</b> for every clean value. Our chip cleans <b>1,024 values</b> in each run, so that is over <b>8,000 multiply-adds</b>.</div></div>
+  </div>
+ </div>
+ <div class="say"><b>SAY</b>"A filter takes the last eight readings, multiplies each one by a weight that says how much it matters, and adds them up. It's like a final grade from eight tests. That's eight multiply-and-adds for every clean value, and we clean 1,024 values per run."</div>
+</section>
+
+<!-- 4 WHY A HELPER -->
+<section class="slide">
+ <div class="hd"><div class="kick">Why we need a helper circuit</div><h2>A small processor is slow at multiplying</h2></div><div class="pn">4</div>
+ <div class="body"><div class="cols c23">
+  <div>
+   <ul class="b">
+    <li>Our processor is a small, open-source <b>RISC-V</b> core (PicoRV32): the "manager" of the chip.</li>
+    <li>It has <b>no built-in multiplier</b>, so it multiplies <b>the long way</b>, step by step, like long multiplication on paper.</li>
+    <li>About <b>1,600 steps</b> for every multiply-add.</li>
+   </ul>
+   <div class="analogy" style="margin-top:12px"><b>So:</b> give the multiplying to a dedicated <b>helper circuit</b> (an "accelerator") built for exactly this job.</div>
+  </div>
+  <div>
+   <svg viewBox="0 0 640 330" style="width:100%">
+    <text x="0" y="26" font-size="21" font-weight="700">Steps to clean 1,024 values (8 taps)</text>
+    <text x="0" y="74" font-size="19">Processor alone</text>
+    <rect x="0" y="86" width="620" height="56" rx="8" fill="#8b979f"/>
+    <text x="604" y="123" font-size="24" font-weight="800" text-anchor="end" fill="#fff">13,289,345</text>
+    <text x="0" y="190" font-size="19">With our fastest helper</text>
+    <rect x="0" y="202" width="3" height="56" fill="#2b74cc"/>
+    <text x="14" y="239" font-size="24" font-weight="800" fill="#2b74cc">5,136</text>
+    <text x="118" y="239" font-size="16" fill="#53636d">(the bar is too small to see at this scale)</text>
+    <text x="0" y="300" font-size="30" font-weight="800" fill="#1c6b31">≈ 2,600× fewer steps</text>
+   </svg>
+   <div class="small">Processor-alone figure: plain C code, measured in simulation. Helper figure: measured on the real board.</div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Our processor can't multiply in one go; it works it out step by step, like long multiplication on paper. Doing this job alone takes about 13 million steps. A dedicated helper circuit does it in about 5,000. So the real question isn't whether to build a helper. It's how to build it."</div>
+</section>
+
+<!-- 5 THREE WAYS -->
+<section class="slide">
+ <div class="hd"><div class="kick">The design choice</div><h2>Three ways to build the helper</h2></div><div class="pn">5</div>
+ <div class="body">
+  <div class="cols c3" style="height:330px">
+   <div class="card" style="border-top:8px solid var(--seq)">
+    <div class="kick" style="color:var(--seq)">1 · Sequential</div><h3 style="font-size:28px;margin-top:6px">One chef</h3>
+    <svg viewBox="0 0 300 70" style="width:100%;height:70px"><circle cx="150" cy="35" r="26" fill="#d9861a"/><text x="150" y="44" font-size="26" text-anchor="middle" fill="#fff" font-weight="800">×</text></svg>
+    <div class="mid">One multiplier does all 8 multiplications, <b>one after another</b>.</div>
+    <div class="mid" style="margin-top:10px;color:var(--seq);font-weight:700">Smallest. Slowest.</div>
+   </div>
+   <div class="card" style="border-top:8px solid var(--par)">
+    <div class="kick" style="color:var(--par)">2 · Parallel</div><h3 style="font-size:28px;margin-top:6px">Eight chefs</h3>
+    <svg viewBox="0 0 300 70" style="width:100%;height:70px"><g fill="#2b74cc"><circle cx="24" cy="35" r="14"/><circle cx="60" cy="35" r="14"/><circle cx="96" cy="35" r="14"/><circle cx="132" cy="35" r="14"/><circle cx="168" cy="35" r="14"/><circle cx="204" cy="35" r="14"/><circle cx="240" cy="35" r="14"/><circle cx="276" cy="35" r="14"/></g></svg>
+    <div class="mid">Eight multipliers work <b>at the same time</b>, then add up together.</div>
+    <div class="mid" style="margin-top:10px;color:var(--par);font-weight:700">Fastest answers. Biggest.</div>
+   </div>
+   <div class="card" style="border-top:8px solid var(--pipe)">
+    <div class="kick" style="color:var(--pipe)">3 · Pipelined</div><h3 style="font-size:28px;margin-top:6px">Assembly line</h3>
+    <svg viewBox="0 0 300 70" style="width:100%;height:70px"><g fill="#e3f4ee" stroke="#0f9a7e" stroke-width="3"><rect x="4" y="14" width="56" height="42" rx="6"/><rect x="82" y="14" width="56" height="42" rx="6"/><rect x="160" y="14" width="56" height="42" rx="6"/><rect x="238" y="14" width="56" height="42" rx="6"/></g><g stroke="#0f9a7e" stroke-width="3"><line x1="60" y1="35" x2="82" y2="35"/><line x1="138" y1="35" x2="160" y2="35"/><line x1="216" y1="35" x2="238" y2="35"/></g></svg>
+    <div class="mid">The work is split into <b>small stations</b>; each passes the plate along.</div>
+    <div class="mid" style="margin-top:10px;color:var(--pipe);font-weight:700">Very fast ticks. Must stay busy.</div>
+   </div>
+  </div>
+  <div class="analogy" style="margin-top:22px;text-align:center;font-size:22px">Every chip designer faces this choice. Usually it is a guess. <b>We built all three and measured.</b></div>
+ </div>
+ <div class="say"><b>SAY</b>"There are three classic ways to build the helper. One chef does every multiplication in turn: small but slow. Eight chefs do them all at once: fast but big. Or an assembly line, where each station does a small part. Engineers usually pick one by experience. We built all three and measured them."</div>
+</section>
+
+<!-- 6 OUR IDEA -->
+<section class="slide">
+ <div class="hd"><div class="kick">Our idea</div><h2>All three on one chip, raced fairly</h2></div><div class="pn">6</div>
+ <div class="body"><div class="cols c32">
+  <svg viewBox="0 0 700 470" style="width:100%">
+   <defs><marker id="a6" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto"><path d="M0,1 L16,8 L0,15 z" fill="#333"/></marker></defs>
+   <rect x="2" y="2" width="696" height="466" rx="18" fill="#fafcfd" stroke="#9aa7ae" stroke-width="2" stroke-dasharray="9 6"/>
+   <text x="22" y="34" font-size="17" fill="#53636d" font-weight="700">ONE CHIP</text>
+   <g font-size="20" text-anchor="middle">
+    <rect x="30" y="56" width="250" height="96" rx="14" fill="#e5f3e6" stroke="#3b9446" stroke-width="3"/><text x="155" y="96" font-weight="800" font-size="24">Manager</text><text x="155" y="126" font-size="17">RISC-V processor</text>
+    <rect x="420" y="56" width="250" height="96" rx="14" fill="#efe9fa" stroke="#7a5cc2" stroke-width="3"/><text x="545" y="96" font-weight="800" font-size="24">Memory</text><text x="545" y="126" font-size="17">1,024 readings + weights</text>
+    <line x1="280" y1="104" x2="416" y2="104" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/><text x="348" y="94" font-size="15">loads data</text>
+    <rect x="200" y="196" width="300" height="70" rx="14" fill="#eef3f6" stroke="#333" stroke-width="2.5"/><text x="350" y="228" font-weight="800" font-size="22">Switch</text><text x="350" y="252" font-size="16">software picks 1 of 3</text>
+    <line x1="155" y1="152" x2="228" y2="194" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/>
+    <line x1="545" y1="152" x2="472" y2="194" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/>
+    <line x1="350" y1="266" x2="125" y2="306" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/>
+    <line x1="350" y1="266" x2="350" y2="306" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/>
+    <line x1="350" y1="266" x2="575" y2="306" stroke="#333" stroke-width="2.5" marker-end="url(#a6)"/>
+    <rect x="30" y="310" width="190" height="80" rx="14" fill="#fff4e3" stroke="#d9861a" stroke-width="3"/><text x="125" y="345" font-weight="800">One chef</text><text x="125" y="372" font-size="16">sequential</text>
+    <rect x="255" y="310" width="190" height="80" rx="14" fill="#e8f1fb" stroke="#2b74cc" stroke-width="3"/><text x="350" y="345" font-weight="800">Eight chefs</text><text x="350" y="372" font-size="16">parallel</text>
+    <rect x="480" y="310" width="190" height="80" rx="14" fill="#e3f4ee" stroke="#0f9a7e" stroke-width="3"/><text x="575" y="345" font-weight="800">Assembly line</text><text x="575" y="372" font-size="16">pipelined</text>
+    <text x="350" y="438" font-size="18" fill="#53636d">a built-in stopwatch counts every tick each helper takes</text>
+   </g>
+  </svg>
+  <div>
+   <div class="card"><h3>Why the race is fair</h3>
+    <ul class="b" style="font-size:20px">
+     <li>Same chip, same memory</li>
+     <li>Same 1,024 readings</li>
+     <li>Same manager and same rules</li>
+     <li>Only the helper changes</li>
+    </ul></div>
+   <div class="analogy" style="margin-top:16px">Like testing three car engines in <b>the same car, on the same track</b>, timed by the same stopwatch.</div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Our idea is to put all three helpers on one chip. The manager loads the data, flips a switch to choose a helper, and a built-in stopwatch counts how many ticks it takes. Same chip, same data, same rules: only the helper changes. That's what makes the comparison fair."</div>
+</section>
+
+<!-- 7 ONE RULEBOOK -->
+<section class="slide">
+ <div class="hd"><div class="kick">Trust</div><h2>One rulebook, so every answer must match exactly</h2></div><div class="pn">7</div>
+ <div class="body"><div class="cols c2">
+  <div>
+   <div class="analogy"><b>Numbers are stored like money in paise:</b> whole numbers with a fixed number of decimal places. No messy rounding.</div>
+   <ul class="b" style="margin-top:14px">
+    <li>Nothing is rounded until <b>the very last step</b>.</li>
+    <li>So all three helpers <b>must</b> give the same answer, <b>to the last digit</b>.</li>
+    <li>A short Python program computes the correct answer: our <b>answer key</b>.</li>
+   </ul>
+  </div>
+  <svg viewBox="0 0 560 440" style="width:100%">
+   <defs><marker id="a7" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto"><path d="M0,1 L16,8 L0,15 z" fill="#333"/></marker></defs>
+   <g font-size="19" text-anchor="middle" font-weight="700">
+    <rect x="0" y="10" width="170" height="60" rx="12" fill="#fff4e3" stroke="#d9861a" stroke-width="2.5"/><text x="85" y="47">One chef</text>
+    <rect x="195" y="10" width="170" height="60" rx="12" fill="#e8f1fb" stroke="#2b74cc" stroke-width="2.5"/><text x="280" y="47">Eight chefs</text>
+    <rect x="390" y="10" width="170" height="60" rx="12" fill="#e3f4ee" stroke="#0f9a7e" stroke-width="2.5"/><text x="475" y="47">Assembly line</text>
+   </g>
+   <g stroke="#333" stroke-width="2.5"><line x1="85" y1="70" x2="250" y2="136" marker-end="url(#a7)"/><line x1="280" y1="70" x2="280" y2="136" marker-end="url(#a7)"/><line x1="475" y1="70" x2="310" y2="136" marker-end="url(#a7)"/></g>
+   <rect x="110" y="140" width="340" height="96" rx="14" fill="#0e2a36"/>
+   <text x="280" y="176" font-size="17" text-anchor="middle" fill="#b9d3dc">fingerprint of all 1,024 answers</text>
+   <text x="280" y="216" font-size="34" text-anchor="middle" fill="#62f0b8" font-weight="800" class="mono">0xb2be7f16</text>
+   <line x1="280" y1="236" x2="280" y2="282" stroke="#333" stroke-width="2.5" marker-end="url(#a7)"/>
+   <rect x="110" y="286" width="340" height="70" rx="14" fill="#e3f4ee" stroke="#1c6b31" stroke-width="3"/>
+   <text x="280" y="317" font-size="20" text-anchor="middle" font-weight="800">matches the answer key?</text>
+   <text x="280" y="343" font-size="18" text-anchor="middle" fill="#1c6b31" font-weight="800">✓ ✓ ✓  all three, exactly</text>
+   <text x="280" y="402" font-size="17" text-anchor="middle" fill="#53636d">one wrong digit anywhere changes the fingerprint</text>
+  </svg>
+ </div></div>
+ <div class="say"><b>SAY</b>"To trust a race, everyone has to follow the same rules. We store numbers like money in paise, with no rounding until the very end, so all three helpers must give exactly the same answer. The chip squeezes all 1,024 answers into one fingerprint number and compares it with the answer key from a Python program. One wrong digit anywhere would change it."</div>
+</section>
+
+<!-- 8 REAL CHIP -->
+<section class="slide">
+ <div class="hd"><div class="kick">Real hardware</div><h2>It runs on a real chip, not just on a computer</h2></div><div class="pn">8</div>
+ <div class="body"><div class="cols c23">
+  <div style="position:relative;height:100%">
+   <img src="../../NEXUS32_MiniProject2_Report/fig/ev_p21.png" style="height:100%;max-width:100%;border-radius:14px;object-fit:cover;object-position:center 60%;width:100%" alt="Basys 3 board running NEXUS-32">
+  </div>
+  <div>
+   <div class="analogy"><b>FPGA</b> = a chip that can <b>rewire itself</b> into any circuit, like LEGO for electronics.</div>
+   <ol style="font-size:20px;line-height:1.5;padding-left:26px;margin:14px 0">
+    <li>We describe the circuit in code (SystemVerilog).</li>
+    <li>A tool (Vivado) turns it into a 2 MB wiring file.</li>
+    <li>The chip loads it and <b>becomes our design</b> in seconds.</li>
+   </ol>
+   <table class="t" style="font-size:18px">
+    <tr><th>Light</th><th>Means</th></tr>
+    <tr><td><b>LD0 on</b></td><td>the processor started</td></tr>
+    <tr><td><b>LD2 on</b></td><td>all three helpers passed</td></tr>
+    <tr><td><b>LD3 off</b></td><td>no errors</td></tr>
+   </table>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"This is the real board. The chip on it is an FPGA, a chip that can rewire itself into any circuit, like LEGO for electronics. We wrote our design in code, the tool turned it into a wiring file, and the chip became our design. LD0 says the processor started, LD2 says all three helpers passed, and the error light LD3 is off."</div>
+</section>
+
+<!-- 9 RACE RESULT -->
+<section class="slide">
+ <div class="hd"><div class="kick">Result · measured on the real chip</div><h2>The race: eight chefs win</h2></div><div class="pn">9</div>
+ <div class="body"><div class="cols c32">
+  <svg viewBox="0 0 700 440" style="width:100%">
+   <text x="0" y="24" font-size="20" font-weight="700">Time to clean 1,024 values <tspan font-size="15" fill="#1c6b31">● measured</tspan></text>
+   <text x="0" y="78" font-size="20" font-weight="700">One chef</text>
+   <rect x="0" y="90" width="680" height="62" rx="10" fill="#d9861a"/><text x="664" y="131" font-size="24" font-weight="800" text-anchor="end" fill="#fff">287 µs</text>
+   <text x="0" y="198" font-size="20" font-weight="700">Assembly line</text>
+   <rect x="0" y="210" width="437" height="62" rx="10" fill="#0f9a7e"/><text x="452" y="251" font-size="24" font-weight="800">185 µs</text>
+   <text x="0" y="318" font-size="20" font-weight="700">Eight chefs</text>
+   <rect x="0" y="330" width="243" height="62" rx="10" fill="#2b74cc"/><text x="258" y="371" font-size="24" font-weight="800">103 µs</text>
+   <text x="0" y="432" font-size="15" fill="#53636d">µs = microsecond = one millionth of a second</text>
+  </svg>
+  <div>
+   <div class="card" style="text-align:center"><div style="font-size:64px;font-weight:800;color:var(--par);line-height:1">2.8×</div><div class="mid">faster than one chef</div></div>
+   <div class="analogy" style="margin-top:16px">Even in the <b>fastest blink of an eye</b> (0.1 s), the winner could clean all 1,024 values <b>almost 1,000 times</b>.</div>
+   <div class="card" style="margin-top:16px"><div class="mid"><span class="chk">✓</span> All three gave the <b>identical answer</b>: PASS in <b>82 out of 82</b> reports.</div></div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Here's the race, measured on the real chip. One chef took 287 microseconds, the assembly line 185, and eight chefs only 103: 2.8 times faster. Even in a fast blink of an eye, the winner could do this whole job almost a thousand times. And all three gave exactly the same answer, every time."</div>
+</section>
+
+<!-- 10 PRICE OF SPEED -->
+<section class="slide">
+ <div class="hd"><div class="kick">The trade-off</div><h2>Speed costs hardware</h2></div><div class="pn">10</div>
+ <div class="body"><div class="cols c32">
+  <div>
+   <div class="mid" style="margin-bottom:10px"><b>The chip has 90 multiplier blocks.</b> Here is who uses them:</div>
+   <svg viewBox="0 0 506 204" style="width:100%;max-width:560px">{{GRID}}</svg>
+   <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:18px;margin-top:12px">
+    <span><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#2b74cc;vertical-align:-2px"></span> Eight chefs: 32</span>
+    <span><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#0f9a7e;vertical-align:-2px"></span> Assembly line: 32</span>
+    <span><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#d9861a;vertical-align:-2px"></span> One chef: 4</span>
+    <span><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#dfe5e9;vertical-align:-2px"></span> free: 22</span>
+   </div>
+   <div class="analogy" style="margin-top:16px">Eight chefs need <b>eight times the kitchen</b>. Choosing a design means trading <b>speed</b> for <b>space</b>.</div>
+  </div>
+  <div style="text-align:center">
+   <img src="../../NEXUS32_MiniProject2_Report/fig/ev_p14.png" style="height:395px;border-radius:12px" alt="Vivado device view coloured by engine">
+   <div class="small" style="margin-top:6px">Where each helper sits on the real chip (from the design tool): red one chef, purple eight chefs, yellow assembly line</div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Speed isn't free. The chip has 90 multiplier blocks. The eight-chef design uses 32, the assembly line 32, and the one-chef design only 4. On the right you can see where each helper actually sits on the chip. Choosing a design means trading speed for space."</div>
+</section>
+
+<!-- 11 SURPRISE -->
+<section class="slide">
+ <div class="hd"><div class="kick">The surprise</div><h2>Why did the assembly line come second?</h2></div><div class="pn">11</div>
+ <div class="body">
+  <svg viewBox="0 0 1168 260" style="width:100%;height:260px">
+   <g font-size="19" font-weight="700"><text x="0" y="40">How our manager feeds it</text><text x="0" y="170">How it could be fed</text></g>
+   <g fill="#e3f4ee" stroke="#0f9a7e" stroke-width="3">
+    <rect x="300" y="12" width="150" height="56" rx="8"/><rect x="470" y="12" width="150" height="56" rx="8"/><rect x="640" y="12" width="150" height="56" rx="8"/><rect x="810" y="12" width="150" height="56" rx="8"/>
+    <rect x="300" y="142" width="150" height="56" rx="8"/><rect x="470" y="142" width="150" height="56" rx="8"/><rect x="640" y="142" width="150" height="56" rx="8"/><rect x="810" y="142" width="150" height="56" rx="8"/>
+   </g>
+   <circle cx="375" cy="40" r="17" fill="#d9861a"/>
+   <text x="545" y="46" font-size="15" text-anchor="middle" fill="#8a9aa3">empty</text><text x="715" y="46" font-size="15" text-anchor="middle" fill="#8a9aa3">empty</text><text x="885" y="46" font-size="15" text-anchor="middle" fill="#8a9aa3">empty</text>
+   <g fill="#d9861a"><circle cx="375" cy="170" r="17"/><circle cx="545" cy="170" r="17"/><circle cx="715" cy="170" r="17"/><circle cx="885" cy="170" r="17"/></g>
+   <text x="990" y="46" font-size="18" fill="#d23b3b" font-weight="700">1 job at a time</text>
+   <text x="990" y="176" font-size="18" fill="#1c6b31" font-weight="700">1 result every tick</text>
+   <text x="300" y="104" font-size="16" fill="#53636d">the manager waits for each job to finish before sending the next</text>
+   <text x="300" y="234" font-size="16" fill="#53636d">kept full, it finishes one result every tick (proved in its own test)</text>
+  </svg>
+  <div class="cols c2" style="height:auto">
+   <div class="card"><div class="mid">The slowdown came from <b>the manager's hand-off</b>, not the worker. Finding the real bottleneck is the engineering lesson.</div></div>
+   <div class="card"><div class="mid">At each design's own top speed, the assembly line would <b>win</b>: about 197 million ticks per second <span class="pill est">ESTIMATE</span></div></div>
+  </div>
+ </div>
+ <div class="say"><b>SAY</b>"Here's the surprise. An assembly line should be fast, but ours came second. Why? Our manager hands over one job and waits for it to finish before sending the next, so the line is mostly empty. Kept full, it produces one result every tick. So the bottleneck was the hand-off, not the worker. Finding that is the real engineering."</div>
+</section>
+
+<!-- 12 PROOF -->
+<section class="slide">
+ <div class="hd"><div class="kick">Proof</div><h2>The computer predicted it. The chip did exactly that.</h2></div><div class="pn">12</div>
+ <div class="body"><div class="cols c2">
+  <div>
+   <table class="t" style="font-size:21px">
+    <tr><th>Helper</th><th>Computer prediction</th><th>Real chip</th><th></th></tr>
+    <tr><td>One chef</td><td class="n mono">14,352</td><td class="n mono">14,352</td><td class="chk">✓</td></tr>
+    <tr><td>Eight chefs</td><td class="n mono">5,136</td><td class="n mono">5,136</td><td class="chk">✓</td></tr>
+    <tr><td>Assembly line</td><td class="n mono">9,232</td><td class="n mono">9,232</td><td class="chk">✓</td></tr>
+   </table>
+   <div class="small" style="margin-top:6px">numbers = clock ticks to clean 1,024 values, counted by the chip's own stopwatch</div>
+   <div class="analogy" style="margin-top:16px">Like an architect's drawing that matches the finished building <b>to the last brick</b>.</div>
+  </div>
+  <div class="card"><h3>How we checked, step by step</h3>
+   <ol style="font-size:19px;line-height:1.55;padding-left:24px;margin:6px 0">
+    <li><b>Answer key</b>: a Python program computes the right answers.</li>
+    <li><b>1,034 test cases</b>, all three helpers: <b>0 mistakes</b>.</li>
+    <li>The three helpers <b>compared with each other</b> at 4 sizes.</li>
+    <li>The <b>whole chip simulated</b> with the real program.</li>
+    <li>The <b>real chip</b>: PASS in 82 of 82 reports.</li>
+   </ol>
+   <div class="mid" style="margin-top:8px"><span class="chk">✓</span> We re-ran every test last night: <b>all PASS</b>.</div>
+  </div>
+ </div></div>
+ <div class="say"><b>SAY</b>"Before building, the computer simulation predicted how many ticks each helper would take. On the real chip we got exactly the same numbers, like a drawing matching the building to the last brick. We checked in layers: an answer key, a thousand test cases, the three helpers against each other, the full chip in simulation, and finally the real chip."</div>
+</section>
+
+<!-- 13 LIMITS AND NEXT -->
+<section class="slide">
+ <div class="hd"><div class="kick">Honest limits</div><h2>What slows us down, and what comes next</h2></div><div class="pn">13</div>
+ <div class="body"><div class="cols c2" style="height:auto">
+  <div class="card"><h3>Speed limit today</h3>
+   <ul class="b" style="font-size:20px">
+    <li>The chip's heartbeat (clock) is <b>50 million ticks per second</b>.</li>
+    <li>The slowest single tick: the one chef's last step does <b>four jobs at once</b>: multiply, add, shift and trim.</li>
+    <li><b>Fix:</b> split that step over two ticks, aiming for <b>100 million</b> ticks per second.</li>
+   </ul></div>
+  <div class="card"><h3>Next steps</h3>
+   <ul class="b" style="font-size:20px">
+    <li>Keep the assembly line <b>always fed</b>.</li>
+    <li>Plug in a <b>real sensor</b> (heartbeat, audio) instead of test data.</li>
+    <li>Use <b>smaller numbers</b> where precision allows: up to <b>4× fewer</b> multiplier blocks.</li>
+    <li>Add a standard industry connection (AXI) so others can reuse it.</li>
+   </ul></div>
+ </div>
+ <div class="analogy" style="margin-top:22px;font-size:21px;text-align:center">Like a relay race: the team is only as fast as its <b>slowest runner</b>. On a chip, the slowest step sets the clock for <b>everything</b>.</div>
+ </div>
+ <div class="say"><b>SAY</b>"We know exactly what limits us. The chip ticks 50 million times a second, and the slowest tick is the one chef's last step, which does four jobs at once. Splitting it over two ticks is our route to 100 million. Next, we'd keep the assembly line fed, plug in a real sensor, and use smaller numbers where we can to save hardware."</div>
+</section>
+
+<!-- 14 WHERE IT MATTERS -->
+<section class="slide">
+ <div class="hd"><div class="kick">Why it matters</div><h2>Where this kind of chip helper is used</h2></div><div class="pn">14</div>
+ <div class="body">
+  <div class="cols c3" style="height:auto;gap:22px">
+   <div class="card" style="border-left:7px solid #d23b3b"><h3>Health wearables</h3><div class="mid">Cleaning heartbeat (ECG) signals on a tiny battery</div></div>
+   <div class="card" style="border-left:7px solid #2b74cc"><h3>Hearing aids & earphones</h3><div class="mid">Removing background noise with no delay</div></div>
+   <div class="card" style="border-left:7px solid #7a5cc2"><h3>Phones & radios</h3><div class="mid">Picking one channel out of many</div></div>
+   <div class="card" style="border-left:7px solid #d9861a"><h3>Cars & drones</h3><div class="mid">Smoothing shaky sensor readings</div></div>
+   <div class="card" style="border-left:7px solid #0f9a7e"><h3>Factory machines</h3><div class="mid">Spotting a failing motor from its vibration</div></div>
+   <div class="card" style="border-left:7px solid #3b9446"><h3>AI on small devices</h3><div class="mid">Neural networks are millions of multiply-adds</div></div>
+  </div>
+  <div class="analogy" style="margin-top:24px;text-align:center;font-size:22px">The same question every time: <b>small and cheap, or fast and big?</b> NEXUS-32 answers it with measurements.</div>
+ </div>
+ <div class="say"><b>SAY</b>"This kind of helper sits inside many products: heart-monitor wearables, hearing aids, phones and radios, cars and drones, factory machines, and AI on small devices. Each faces the same choice, small and cheap or fast and big, and our project shows how to answer it with real measurements."</div>
+</section>
+
+<!-- 15 CLOSE -->
+<section class="slide dark">
+ <div style="position:absolute;left:72px;top:66px;right:72px">
+  <div class="kick" style="color:#7fd6c2">In one line</div>
+  <div style="font-size:50px;font-weight:800;letter-spacing:-1px;margin-top:10px;line-height:1.15">One rulebook. Three designs.<br>One real chip. An exact match.</div>
+  <ul style="font-size:24px;line-height:1.6;margin-top:28px;padding-left:30px">
+   <li>We built <b>three ways</b> to do the same job and raced them <b>fairly</b> on one chip.</li>
+   <li>The fastest was <b>2.8×</b> quicker, but used <b>8×</b> the multipliers.</li>
+   <li>The real chip matched the computer's prediction <b>exactly</b>.</li>
+  </ul>
+ </div>
+ <div style="position:absolute;left:72px;bottom:60px;font-size:34px;font-weight:800;color:#62f0b8">Thank you. Questions?</div>
+ <div style="position:absolute;right:72px;bottom:62px;font-size:16px;color:#b9d3dc;text-align:right">P. Aneesh · Sai Manish · Chakshu Varma<br>github.com/Aneeshparveda/NEXUS-32</div>
+</section>
+
+<!-- 16 BACKUP -->
+<section class="slide">
+ <div class="hd"><div class="kick">Backup · for the technical audience</div><h2>The same project in engineering numbers</h2></div><div class="pn">16</div>
+ <div class="body"><div class="cols c2" style="height:auto;align-items:start">
+  <table class="t" style="font-size:17px">
+   <tr><th>Item</th><th>Value</th></tr>
+   <tr><td>CPU / board</td><td>PicoRV32 RV32I, Basys 3 (Artix-7 XC7A35T)</td></tr>
+   <tr><td>Engines</td><td>SEQ (1 MAC), PAR (8 MAC + tree), PIPE (latency 4)</td></tr>
+   <tr><td>Arithmetic</td><td>Q16.16, exact 72-bit accumulate, 1 shift, 1 saturate</td></tr>
+   <tr><td>Clock, timing</td><td>50 MHz, WNS +0.468 ns, WHS +0.014 ns</td></tr>
+   <tr><td>Critical path</td><td>SEQ final MAC + shift + saturate: 19.453 ns, 30 levels</td></tr>
+  </table>
+  <table class="t" style="font-size:17px">
+   <tr><th>Item</th><th>Value</th></tr>
+   <tr><td>Area (routed)</td><td>4,695 LUT, 3,614 FF, 68 / 90 DSP, 13 BRAM</td></tr>
+   <tr><td>Cycles SEQ / PAR / PIPE</td><td>14,352 / 5,136 / 9,232 <span class="pill meas">MEAS</span></td></tr>
+   <tr><td>Verification</td><td>1,034 vectors, 0 mismatch; closure 15 / 15 <span class="pill sim">SIM</span></td></tr>
+   <tr><td>Power</td><td>0.194 W <span class="pill est">EST</span>, die 33.3 °C <span class="pill meas">MEAS</span></td></tr>
+   <tr><td>Board self-check</td><td>82 / 82 PASS, cycles = simulation</td></tr>
+  </table>
+ </div></div>
+ <div class="say"><b>SAY</b>"For anyone who wants the engineering details, here are the key numbers. We also have the full technical deck and a live verification run on the laptop if you'd like to see it."</div>
+</section>
+</body></html>

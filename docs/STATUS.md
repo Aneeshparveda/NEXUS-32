@@ -1,6 +1,23 @@
 # NEXUS-32 Status
 
-**Last updated: 2026-11-13.**
+**Last updated: 2026-12-07.**
+
+## Presentation (2026-11-14 onward)
+
+- **Expo, 14 Nov 2026:** live Basys 3 demo with the same 13 Nov bitstream.
+  Guides are in [`docs/expo/`](expo/).
+- **Live demo page:** `demo/nexus32_live_demo.html`, also at
+  https://nexus32.vercel.app. Every number on it is labelled as simulation,
+  estimate or measured on board.
+- **3D pitch deck:** source in [`site/pitch/`](../site/pitch/), also at
+  https://nexus32-pitch.vercel.app.
+- **Product brief and datasheet sources:** [`docs/industry-kit/`](industry-kit/).
+- **Mini Project-II report:** the docx and PDF are on the
+  [release page](https://github.com/Aneeshparveda/NEXUS-32/releases/tag/miniproject2-report-2026-11).
+- **Live verification demo:** `bash scripts/live_regression.sh` runs the
+  golden, differential and SoC-demo checks in about 30 s, simulation only.
+
+No RTL, firmware or bitstream changed after the 13 Nov board run.
 
 ## Board evidence (2026-11-13)
 

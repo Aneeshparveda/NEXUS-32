@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Explained Simply</title>
+<link rel="stylesheet" href="style.css">
+<style>:root{--accent:#1f8a4c}</style></head>
+<body>
+
+<div class="cover">
+<h1>NEXUS-32, explained simply</h1>
+<div class="sub">A tiny computer with three helpers that clean up messy signals.<br>
+Written for anyone: a school kid, a parent, a visitor from another branch. No jargon needed.<br>
+Presenters: Aneesh and Chakshu · Expo, 14 Nov 2026</div>
+</div>
+
+<h2>1. The whole project in one sentence</h2>
+<p class="big">We built a <b>tiny computer inside one chip</b>, gave it <b>three different helpers</b> that all do the same maths job, and showed on a <b>real board</b> that all three get the <b>exact same correct answer</b>. But they take different amounts of time and space.</p>
+
+<h2>2. The problem: signals are messy</h2>
+<p>Every sensor around us gives a <b>wobbly, noisy signal</b>:</p>
+<ul>
+<li>A heart monitor (ECG) picks up a buzz from the electric wires in the wall.</li>
+<li>A phone microphone picks up wind and traffic.</li>
+<li>A car sensor gets shaken by the engine.</li>
+</ul>
+<p>To get the useful part back, we use a <b>filter</b>. Our filter is called a <b>FIR filter</b>. Here is how it works in kid language:</p>
+<div class="box"><b>The "smoothie" idea.</b> To find out what the signal really is right now, don't trust just one reading. Take the <b>last 8 readings</b>, give each one an <b>importance score</b> (a weight), multiply each reading by its score, and <b>add them all up</b>. The random jumps cancel out and the real shape stays.<br>
+<span class="small">So every cleaned-up value needs <b>8 multiplications and 8 additions</b>. We clean <b>1024 values</b> in one go.</span></div>
+
+<h2>3. What is inside our chip</h2>
+<p>We used an <b>FPGA</b>: a chip that is like <b>LEGO for electronics</b>. You don't buy a fixed circuit. You send it a file and it <b>rebuilds itself</b> into whatever circuit you designed. Our board is called a <b>Basys 3</b>.</p>
+<p>Inside it we built:</p>
+<table>
+<tr><th>Part</th><th>What it is</th><th>Think of it as</th></tr>
+<tr><td><b>RISC-V CPU</b></td><td>A small processor that runs our program. It is an open-source design (PicoRV32) that we plugged into our system.</td><td>The <b>manager</b>, who gives out the work and checks it</td></tr>
+<tr><td><b>Memory</b></td><td>Stores the program and the data</td><td>The manager's <b>notebook</b></td></tr>
+<tr><td><b>Three filter engines</b></td><td>Hardware circuits that do the multiply-and-add work</td><td>Three <b>kitchens</b> making the same dish</td></tr>
+<tr><td><b>UART</b></td><td>Sends text messages to the laptop over the USB cable</td><td>The chip's <b>voice</b></td></tr>
+<tr><td><b>4 LEDs</b></td><td>Small status lights on the board</td><td><b>Dashboard lamps</b></td></tr>
+</table>
+
+<h2>4. The three helpers: the kitchen story</h2>
+<p>Each kitchen must do 8 multiplications and 8 additions for every one of the 1024 dishes.</p>
+<div class="grid3">
+<div class="box"><b>Sequential: one chef</b><br>Does the 8 steps one after another.<br><i>Smallest kitchen, slowest.</i></div>
+<div class="box"><b>Parallel: eight chefs</b><br>All 8 multiply at the same moment, then add up together.<br><i>Fastest here, but needs a big kitchen.</i></div>
+<div class="box"><b>Pipelined: assembly line</b><br>Each station does one small step and passes the plate along.<br><i>Each step is tiny, so the line can run very fast.</i></div>
+</div>
+<p><b>The point of the project:</b> nobody guesses which is best. We <b>measured</b> all three on the same data, on the same chip.</p>
+
+<h2>5. The race result (from the real board)</h2>
+<table>
+<tr><th>Helper</th><th class="n">Clock ticks needed</th><th class="n">Time</th><th>In plain words</th></tr>
+<tr><td>Sequential (1 chef)</td><td class="n">14,352</td><td class="n">0.287 ms</td><td>baseline</td></tr>
+<tr><td>Pipelined (assembly line)</td><td class="n">9,232</td><td class="n">0.185 ms</td><td>about 1.5 times faster</td></tr>
+<tr><td><b>Parallel (8 chefs)</b></td><td class="n"><b>5,136</b></td><td class="n"><b>0.103 ms</b></td><td><b>about 2.8 times faster</b></td></tr>
+</table>
+<p class="small"><span class="tag t-meas">measured on board</span> These numbers came out of the real chip on 13 Nov 2026, and they are exactly the same as our computer simulation predicted. 1 ms = one thousandth of a second. A blink of an eye takes about 100 to 400 ms.</p>
+<div class="box"><b>Why have helpers at all?</b> Our little CPU has <b>no built-in multiplier</b>, so on its own it multiplies the slow way, using lots of small steps. In our simulation, the CPU doing the same job alone needed about <b>13.3 million</b> clock ticks. That is <b>about 2,600 times slower</b> than the parallel helper. <span class="tag t-sim">simulation</span></div>
+
+<h2>6. How do we know the answer is right?</h2>
+<p>Think of a <b>teacher's answer key</b>. We wrote a short Python program that calculates the correct answer. Then all 1024 results are squeezed into a single "fingerprint" number called a <b>checksum</b>: <code>0xb2be7f16</code>.</p>
+<ul>
+<li>If even <b>one tiny bit</b> of one answer were wrong, the fingerprint would change.</li>
+<li>All three helpers produced <b>the same fingerprint</b> as the answer key, on the real board.</li>
+<li>The chip <b>checks itself</b> and prints <code>NEXUS32 RESULT: PASS</code>. It said PASS <b>82 times out of 82</b>, with zero fails.</li>
+</ul>
+
+<h2>7. The lights on the board</h2>
+<table>
+<tr><th>Light</th><th>Means</th><th>What you should see</th></tr>
+<tr><td>LD0</td><td>"I woke up": the CPU started its program</td><td><b>ON</b></td></tr>
+<tr><td>LD1</td><td>"I'm busy right now"</td><td>OFF (it only flickers for a split second)</td></tr>
+<tr><td>LD2</td><td>"Job done / all helpers passed"</td><td><b>ON</b></td></tr>
+<tr><td>LD3</td><td>"Something went wrong"</td><td>OFF (good!)</td></tr>
+</table>
+<p>The chip also has a built-in <b>thermometer</b>. It read <b>33.3 °C</b>, only a little above room temperature, because the design uses very little power. <span class="tag t-meas">measured</span></p>
+
+<h2 class="pb">8. Where is this used in real life? (applications)</h2>
+<p>A filter engine like ours (multiply-and-add hardware next to a small CPU) is the same idea that sits inside many everyday devices:</p>
+<table>
+<tr><th>Where</th><th>What the filter does</th></tr>
+<tr><td><b>Health: ECG and heart monitors, wearables</b></td><td>Removes the 50 Hz buzz from wall power and muscle noise, so doctors see the clean heartbeat. Our demo page shows exactly this with an ECG signal.</td></tr>
+<tr><td><b>Hearing aids, earphones, phone calls</b></td><td>Shapes sound and cuts background noise in real time.</td></tr>
+<tr><td><b>Radio, Wi-Fi, mobile phones</b></td><td>Picks out one channel and rejects the neighbours.</td></tr>
+<tr><td><b>Cars, drones and robots</b></td><td>Smooths shaky sensor readings (speed, tilt, vibration) before the controller uses them.</td></tr>
+<tr><td><b>Factory machine monitoring</b></td><td>Cleans vibration signals to spot a failing motor or bearing early.</td></tr>
+<tr><td><b>Cameras and images</b></td><td>The same multiply-and-add trick blurs, sharpens and removes grain.</td></tr>
+<tr><td><b>AI on small devices (Edge AI)</b></td><td>Neural networks are mostly millions of multiply-and-adds. Chip designers face the same choice: few multipliers (small and cheap) or many (fast and big).</td></tr>
+</table>
+<p><b>Why it matters:</b> making a chip is a trade-off between <b>speed</b>, <b>size</b> and <b>power</b>. NEXUS-32 lets you <b>see that trade-off with real numbers</b>, instead of guessing.</p>
+<p class="small">Honest note: our input is a test signal that the chip generates itself, not a live microphone or heart sensor. The applications above are where this kind of hardware is used. We did not build those products.</p>
+
+<h2>9. Opening statement (for visitors, about 30 seconds)</h2>
+<div class="say"><b class="who">Aneesh:</b> "Hi! Every sensor, like a heart monitor or a phone mic, gives a messy, noisy signal. To clean it, a chip has to do <b>lots of multiplications very fast</b>. We built a tiny computer inside this chip and gave it <b>three different helpers</b> to do that maths: one does it step by step, one does everything at once, and one works like an assembly line. Let us show you who wins, and prove they all get the exact same answer."</div>
+
+<h2>10. Showing the demo page (simple version)</h2>
+<p>The page is <code>nexus32_live_demo.html</code>. Press <b>F</b> for full screen. Press <b>Space</b> or <b>→</b> to go to the next step. Press <b>1 / 2 / 3</b> to jump between the three acts.</p>
+<table>
+<tr><th style="width:24%">On screen</th><th style="width:22%">You do</th><th>You say</th></tr>
+<tr><td><b>Act 1: Signal lab</b></td><td>Click <b>ECG</b>, turn on <b>Add 50 Hz mains hum</b>, press <b>New noise</b></td><td>"This is a heartbeat buried in noise (the noisy input trace). Watch: the filter cleans it using exactly the same maths as our chip. See the 'dB cleaner' number? Bigger means cleaner."</td></tr>
+<tr><td></td><td>Change <b>Filter taps</b> 4 → 32</td><td>"More taps means it looks at more past readings. That gives a smoother result, but more multiplications."</td></tr>
+<tr><td><b>Act 2: The race</b></td><td>Press <b>Space</b> (race at the same 50 MHz)</td><td>"Same chip, same data, same answer. Only the helper changes. The CPU alone is far behind. Parallel wins at the same clock."</td></tr>
+<tr><td><b>Poll</b></td><td>Press <b>Space</b>, ask the crowd, press <b>1 / 2 / 3</b> for raised hands</td><td>"Now each helper can run at its own top speed. Who wins? Hands up: 1 for one chef, 2 for eight chefs, 3 for the assembly line."</td></tr>
+<tr><td><b>Twist</b></td><td>Press <b>Space</b> to reveal</td><td>"The assembly line wins! Its steps are so small that it can tick much faster. <i>(These top speeds are Vivado estimates.)</i>"</td></tr>
+<tr><td><b>Act 3: Live board</b></td><td>Press <b>3</b>, then <b>Connect board</b> (or <b>Replay 13 Nov log</b>)</td><td>"Now we ask the real chip. It runs all three helpers, checks the answers and says PASS by itself."</td></tr>
+</table>
+
+<h2>11. Closing statement (about 15 seconds)</h2>
+<div class="say"><b class="who">Chakshu:</b> "So: three helpers, one correct answer, proven on a real chip. The computer simulation said one thing, the real hardware did exactly the same thing. Our next step is to make the slowest helper faster, so the whole chip can run twice as fast. Thank you! Any questions?"</div>
+
+<h2>12. Easy questions visitors ask</h2>
+<table>
+<tr><th style="width:36%">Question</th><th>Simple answer</th></tr>
+<tr><td>Is this a computer?</td><td>Yes, a very small one. It runs a program, just like your laptop, but much simpler, and it lives inside this one chip.</td></tr>
+<tr><td>Why three helpers, not one?</td><td>To compare them fairly. Fast usually costs more space. We measured exactly how much.</td></tr>
+<tr><td>Which one is best?</td><td>It depends. Need it tiny? The one chef. Need it fast right now? The eight chefs. Need a very fast clock? The assembly line.</td></tr>
+<tr><td>What is the board doing right now?</td><td>Filtering 1024 numbers with all three helpers, checking every answer, and printing PASS. It repeats about every 1.6 seconds.</td></tr>
+<tr><td>Did you make the chip?</td><td>No. The chip is a Xilinx (AMD) FPGA. We designed the <b>circuit</b> that we load into it, using an open-source CPU as the manager.</td></tr>
+<tr><td>Does it get hot?</td><td>Barely: 33.3 °C measured on its own sensor.</td></tr>
+</table>
+
+<footer>NEXUS-32 · Simple explainer · All numbers come from the 13 Nov 2026 Basys 3 run and the project files. Labels: <span class="tag t-meas">measured</span> = real board, <span class="tag t-sim">simulation</span> = computer model, <span class="tag t-est">estimate</span> = Vivado tool estimate.</footer>
+</body></html>

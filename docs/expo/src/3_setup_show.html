@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Setup and Show</title>
+<link rel="stylesheet" href="style.css">
+<style>:root{--accent:#b5541b}</style></head>
+<body>
+
+<div class="cover">
+<h1>NEXUS-32: setup and show guide</h1>
+<div class="sub">How to set up the stall and run the demo for any audience.<br>
+Expo 14 Nov 2026, 9:40 AM · Presenters: <b>Aneesh</b> (story, architecture, demo page) and <b>Chakshu</b> (board, Vivado, temperature)</div>
+</div>
+
+<div class="warn"><b>Golden rules.</b> (1) <b>No rebuilds</b>: no synthesis, implementation or new bitstream, and no edits in <code>C:\nexus32</code>. The 13 Nov bitstream is the proven one. (2) <b>Only one program owns the COM port</b>: PuTTY <i>or</i> the demo page, never both. (3) Say "<b>estimate</b>" for 0.194 W and 26 °C. Say "<b>measured</b>" only for the UART result and 33.3 °C.</div>
+
+<h2>1. What to carry (check before leaving)</h2>
+<table class="check">
+<tr><td>☐</td><td>Laptop, charged to 100%, plus charger. Sleep set to Never while plugged in, Windows Update paused</td></tr>
+<tr><td>☐</td><td>Basys 3 board (it is at college)</td></tr>
+<tr><td>☐</td><td>The <b>same micro-USB data cable</b> that worked on 13 Nov, plus a spare <b>data</b> cable (a charge-only cable will not show the board)</td></tr>
+<tr><td>☐</td><td>USB stick with <code>top_basys3.bit</code>, <code>uart_log.txt</code>, the screenshots PDF and the demo page</td></tr>
+<tr><td>☐</td><td>Printed: these three PDFs, plus the block diagram (PDF 2, section 2) for pointing at</td></tr>
+<tr><td>☐</td><td>Optional: extension board or multi-plug, paper and pen for drawing the diagram</td></tr>
+</table>
+
+<h2>2. Setup order (about 20 minutes; Aneesh and Chakshu work in parallel)</h2>
+<table>
+<tr><th style="width:14%">Minute</th><th>Who</th><th>Do</th></tr>
+<tr><td>0–5</td><td>both</td><td>Find power, set up the table (section 3)</td></tr>
+<tr><td>5–12</td><td>Chakshu</td><td>Board bring-up and programming (section 4). Target: LEDs correct</td></tr>
+<tr><td>5–12</td><td>Aneesh</td><td>Open the demo page, test the acts, set full screen (section 6)</td></tr>
+<tr><td>12–16</td><td>Chakshu</td><td>Vivado faculty views ready (section 5)</td></tr>
+<tr><td>16–20</td><td>both</td><td>One quick run of the 5-minute show (section 7). Decide: live UART in PuTTY or in the demo page</td></tr>
+<tr><td>Ready</td><td>both</td><td>Board running, demo page on Act 1, Vivado minimised with views open</td></tr>
+</table>
+
+<h2>3. Table layout</h2>
+<pre>
+                         AUDIENCE SIDE
+   +-------------------------------------------------------+
+   |  [printed diagram]      [Basys 3, LEDs facing audience]|
+   |                                                       |
+   |      [LAPTOP: screen turned to the audience,          |
+   |       demo page full screen]                          |
+   +-------------------------------------------------------+
+     Aneesh (left)            Chakshu (right, by board + touchpad)
+</pre>
+<ul>
+<li>Board <b>in front of</b> the laptop, so people can see LD0–LD3 and the DONE LED. Keep the USB cable slack and taped down so nobody pulls it.</li>
+<li>Laptop brightness at maximum. Close other apps and turn off notifications (Focus assist).</li>
+<li>The 7-segment display shows "8.8.8.8.". That is normal: the design does not drive it. Say so if anyone asks.</li>
+</ul>
+
+<h2>4. Board bring-up (Chakshu)</h2>
+<table>
+<tr><th>#</th><th>Step</th><th>Expected</th></tr>
+<tr><td>1</td><td>Jumpers: <b>JP1 on JTAG</b>, <b>JP2 on USB</b>. Cable into the <b>PROG/UART</b> micro-USB port. Power switch <b>SW16 ON</b></td><td>Red power LED on</td></tr>
+<tr><td>2</td><td>Device Manager → Ports (COM &amp; LPT): note the number</td><td>"USB Serial Port (COMx)". It was COM11 on 13 Nov and may differ</td></tr>
+<tr><td>3</td><td>Open <b>Vivado 2024.2</b> (not 2025.2) → Open Hardware Manager → Open target → <b>Auto Connect</b></td><td><code>xc7a35t_0</code> appears</td></tr>
+<tr><td>4</td><td>Right-click <code>xc7a35t_0</code> → Program Device → bitstream <code>Desktop\NEXUS32_EXPO\top_basys3.bit</code> → Program</td><td>"End of startup status: HIGH". A "no debug cores" note is normal</td></tr>
+<tr><td>5</td><td>Look at the LEDs</td><td><b>DONE on · LD0 ON · LD1 OFF · LD2 ON · LD3 OFF</b></td></tr>
+<tr><td>6</td><td>Open PuTTY saved session <b>NEXUS32</b> and change the COM number if needed (115200, 8N1, flow control None, 160 columns)</td><td>Report text scrolls in. Press <b>BTNC</b> once to see a fresh boot</td></tr>
+<tr><td>7</td><td>Hardware Manager → Dashboard → New Dashboard → <b>System Monitor</b> (temperature)</td><td>About 33 °C (13 Nov: 33.3 °C)</td></tr>
+</table>
+<p class="small">Bitstream check (only if in doubt), in PowerShell: <code>(Get-FileHash $HOME\Desktop\NEXUS32_EXPO\top_basys3.bit).Hash -eq "47778F086F2DBDC5F28398D9971B84CD960760FDDF56C5CEFC4EB3DE6CE6F43D"</code> must print <b>True</b>.</p>
+
+<h2>5. Vivado views for faculty (Chakshu)</h2>
+<p>Open <code>C:\Users\apps\AppData\Roaming\Xilinx\Vivado\nexus32_gui\nexus32_gui.xpr</code> (paste the path into the Explorer address bar; AppData is hidden) → <b>Open Implemented Design</b>. Keep 4 tabs ready:</p>
+<table>
+<tr><th>View</th><th>Check it shows</th></tr>
+<tr><td>Report Timing Summary</td><td>Header IMPLEMENTED DESIGN · WNS 0.468 · WHS 0.014 · "All user specified timing constraints are met"</td></tr>
+<tr><td>Report Utilization → Hierarchy</td><td>Engines expanded: PAR 1048 LUT / 32 DSP · PIPE 1182 / 32 · SEQ 366 / 4</td></tr>
+<tr><td>Schematic (top level)</td><td>Run <code>unselect_objects</code> in the Tcl Console first, select <code>top_basys3</code>, then open the Schematic</td></tr>
+<tr><td>Device view, engine colours</td><td>Colours reset with every Vivado session. Netlist panel → right-click each block → <b>Highlight Leaf Cells</b>: red <code>u_seq_engine</code>, purple <code>u_parallel_engine</code>, yellow <code>u_pipelined_engine</code>, blue <code>u_tap_bram</code>, green <code>u_cpu</code> (about 2 min)</td></tr>
+</table>
+<p class="small">Never click Run Synthesis, Run Implementation or Generate Bitstream. When closing: File → Exit and answer <b>No</b> to any save prompt.</p>
+
+<h2>6. Demo page setup (Aneesh)</h2>
+<ol>
+<li>Open <code>Desktop\NEXUS32_EXPO\nexus32_live_demo.html</code> in <b>Chrome or Edge</b> (Web Serial does not work in Firefox). It works offline.</li>
+<li>Press <b>F</b> for full screen (or the ⛶ Present button). Bottom bar: <b>←/→/Space</b> step · <b>1/2/3</b> act · <b>R</b> re-run race · <b>Home</b> back to the start.</li>
+<li>The page steps through 5 states: <b>Act 1 Signal lab</b> → <b>Act 2 Race at the same 50 MHz</b> → <b>Poll</b> (which engine wins at its own Fmax?) → <b>Twist</b> (reveal, estimates) → <b>Act 3 Live board</b>.</li>
+<li>Practise once: in Act 1 choose <b>ECG</b>, turn on <b>Add 50 Hz mains hum</b> and try taps 4/8/16/32.</li>
+<li><b>Act 3 options:</b>
+ <ul>
+ <li><b>Live:</b> close PuTTY first → <b>⚡ Connect board</b> → pick the COM port → press <b>BTNC</b> on the board. The result fills in and is tagged "measured on board".</li>
+ <li><b>No board:</b> <b>Replay 13 Nov log</b> (the recorded board log). Say "this is the log recorded from this board on 13 November".</li>
+ <li><b>No Web Serial:</b> copy text from PuTTY → paste into the box → <b>Parse pasted text</b>.</li>
+ </ul></li>
+</ol>
+<div class="warn"><b>Recommended at the stall:</b> keep <b>PuTTY on the board</b> during setup to confirm PASS. Then <b>close PuTTY</b> and use the demo page's <b>Connect board</b> for the show, because it looks better. If Connect fails twice, go back to PuTTY and do not debug in front of people. The <b>Connect</b> button was <b>not tested</b> with the board before the expo, so test it once before the first group arrives.</div>
+
+<h2 class="pb">7. The 5-minute show (judges and faculty)</h2>
+<table>
+<tr><th style="width:12%">Time</th><th style="width:12%">Who</th><th style="width:30%">Screen / action</th><th>Say (short version; full text in PDF 1 or 2)</th></tr>
+<tr><td>0:00–0:40</td><td>Aneesh</td><td>Demo page, Act 1 title</td><td><b>Opening</b> (PDF 1 §9 for a general audience, PDF 2 §1 for VLSI faculty)</td></tr>
+<tr><td>0:40–1:20</td><td>Aneesh</td><td>Act 1: ECG + 50 Hz hum, taps 8</td><td>"Noisy heartbeat. The filter cleans it with the chip's exact Q16.16 maths. The 'dB cleaner' number is the improvement."</td></tr>
+<tr><td>1:20–2:10</td><td>Aneesh</td><td>Space: race at the same 50 MHz → Space: poll → Space: twist</td><td>"Same chip, same data, same answer. Parallel wins on cycles. Now at each engine's own top clock (estimates)… the pipeline wins. That is the trade-off."</td></tr>
+<tr><td>2:10</td><td>Aneesh → Chakshu</td><td>Hand-off</td><td>"Chakshu will show you the design running on real hardware."</td></tr>
+<tr><td>2:10–3:10</td><td>Chakshu</td><td>Point at the board LEDs → Act 3 Connect → press BTNC</td><td>"LD0: the CPU booted. LD2: all three engines verified. LD3, the error light, is off. Now the chip prints its own report: three check=PASS lines, checksum 0xb2be7f16, cycles 14,352 / 5,136 / 9,232, exactly the simulation. NEXUS32 RESULT: PASS. The chip judged itself."</td></tr>
+<tr><td>3:10–4:10</td><td>Chakshu</td><td>Vivado: Device view → Utilization → Timing</td><td>"Here is where Vivado placed each engine. 68 of 90 DSPs: 32 + 32 + 4. Timing met at 50 MHz with 0.468 ns to spare. The slowest path is the sequential engine's multiply-add-clamp in one cycle, 30 logic levels."</td></tr>
+<tr><td>4:10–4:30</td><td>Chakshu</td><td>System Monitor</td><td>"The chip's own sensor: about 33 °C, measured. The 0.194 W power figure is a Vivado estimate."</td></tr>
+<tr><td>4:30</td><td>Chakshu → Aneesh</td><td>Hand-off</td><td>"Aneesh will wrap up what this proves and what comes next."</td></tr>
+<tr><td>4:30–5:00</td><td>Aneesh</td><td>Back to the demo page / diagram</td><td><b>Closing</b> (PDF 1 §11 or PDF 2 §10)</td></tr>
+</table>
+
+<h2>8. The 90-second loop (visitors walking past)</h2>
+<ol>
+<li><b>Aneesh (20 s):</b> "Sensors give noisy signals. Cleaning them takes lots of multiplications. We built a tiny computer on this chip with three helpers that do that maths." (Act 1 showing the ECG)</li>
+<li><b>Aneesh (30 s):</b> press <b>2</b> → race. "One chef, eight chefs, an assembly line. Same answer, different speed."</li>
+<li><b>Chakshu (30 s):</b> point at the board. "And this is the real chip doing it right now: lights on, and it prints PASS by itself."</li>
+<li><b>Either (10 s):</b> "Questions? We have a detailed version too." Press <b>Home</b> to reset for the next group.</li>
+</ol>
+<p class="small">For kids: use the kitchen story and the poll (raise hands 1/2/3). For faculty: switch to the 5-minute show and use PDF 2's language.</p>
+
+<h2>9. Who answers what</h2>
+<table>
+<tr><th>Topic</th><th>Owner</th></tr>
+<tr><td>Idea, FIR, Q16.16 contract, three engines, applications, next steps, demo page</td><td><b>Aneesh</b></td></tr>
+<tr><td>Vivado flow, utilization, timing, critical path, power, DRC, board, UART, LEDs, temperature</td><td><b>Chakshu</b></td></tr>
+</table>
+<p>Wrong person asked? Say <i>"Chakshu ran that part and can answer it properly"</i> (or the reverse). <b>Never guess a number.</b> Say "I'm not certain about that detail. What I can tell you for sure is…".</p>
+
+<h2>10. If something goes wrong</h2>
+<table>
+<tr><th style="width:34%">Problem</th><th>Fix (stay calm and keep talking)</th></tr>
+<tr><td>No <code>xc7a35t_0</code> in Hardware Manager</td><td>Swap to the spare <b>data</b> cable · plug directly into the laptop (no hub) · Task Manager → end <code>hw_server.exe</code> · Auto Connect again</td></tr>
+<tr><td>DONE LED off after programming</td><td>Program Device again</td></tr>
+<tr><td>No text in PuTTY / Connect shows nothing</td><td>Check the COM number and 115200 · press BTNC · close the other program holding the port</td></tr>
+<tr><td>Garbled text</td><td>115200 baud, 8 data bits, no parity, 1 stop bit, flow control None</td></tr>
+<tr><td>LD3 on, or a FAIL line</td><td>Program once more. If it still fails, go to the backup</td></tr>
+<tr><td>Connect board button errors</td><td>Use PuTTY, or paste the text → <b>Parse pasted text</b></td></tr>
+<tr><td>Board not available at all</td><td><b>Backup:</b> demo page <b>Replay 13 Nov log</b> + <code>uart_log.txt</code> (82/82 PASS) + screenshots PDF (board photos, System Monitor 33.3 °C) + Vivado views. Say: "This ran on this board on 13 November. Here are the log and the photos."</td></tr>
+<tr><td>Someone asks about the "DMA" box on the page</td><td>"DMA/streaming is the planned next subsystem. In this build the CPU loads the data through memory-mapped RAM."</td></tr>
+</table>
+
+<h2>11. Final 2-minute check before people arrive</h2>
+<table class="check">
+<tr><td>☐</td><td>DONE, LD0, LD2 on · LD1, LD3 off</td></tr>
+<tr><td>☐</td><td>One PASS report seen today (PuTTY or the page)</td></tr>
+<tr><td>☐</td><td>PuTTY <b>closed</b> if the page will use Connect</td></tr>
+<tr><td>☐</td><td>Demo page full screen on Act 1 (press Home)</td></tr>
+<tr><td>☐</td><td>Vivado: Timing, Utilization, Device (coloured) tabs open. Nothing running</td></tr>
+<tr><td>☐</td><td>System Monitor dashboard open</td></tr>
+<tr><td>☐</td><td>Both of you have said the opening and closing lines out loud once</td></tr>
+</table>
+
+<footer>NEXUS-32 · Setup and show guide · based on the 13 Nov 2026 run, the expo playbook and the demo page. The demo page's Connect board feature was not tested with the board before the expo.</footer>
+</body></html>
