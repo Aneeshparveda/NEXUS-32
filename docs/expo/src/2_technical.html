@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Technical Brief</title>
+<link rel="stylesheet" href="style.css">
+<style>:root{--accent:#0b5fa5}</style></head>
+<body>
+
+<div class="cover">
+<h1>NEXUS-32: technical brief</h1>
+<div class="sub">PicoRV32 RISC-V SoC with three runtime-selectable Q16.16 FIR micro-architectures, implemented and verified on a Basys 3 (Artix-7 <code>xc7a35tcpg236-1</code>).<br>
+For VLSI / digital-design faculty and judges · Presenters: Aneesh and Chakshu · 14 Nov 2026<br>
+Build: <code>LANES=8</code>, <code>SYS_CLK_MHZ=50</code>, 8 taps, 1024-sample block, Vivado 2024.2, source commit <code>e17d20b</code></div>
+</div>
+
+<p class="small">Evidence labels used throughout: <span class="tag t-meas">measured</span> board or routed-report fact · <span class="tag t-sim">simulation</span> RTL simulation (ours or the repo's) · <span class="tag t-est">estimate</span> Vivado model output, not a measurement.</p>
+
+<h2>1. Opening statement (technical audience, about 40 seconds)</h2>
+<div class="say"><b class="who">Aneesh:</b> "NEXUS-32 asks one question: if three FIR micro-architectures share one numerical contract, one memory system and one test vector set, what do they really cost in cycles, DSPs, LUTs and timing? We built a sequential single-MAC engine, a fully parallel 8-lane engine with a balanced adder tree, and an elastic pipelined engine. They sit behind one MMIO shell and are selected at runtime with two CTRL bits. All three are bit-exact against a Python golden model: one 72-bit Q40.32 accumulation, one arithmetic shift, one saturation. We closed timing at 50 MHz on Artix-7 with WNS +0.468 ns. The board's own self-check reports PASS with cycle counts identical to RTL simulation."</div>
+
+<h2>2. System architecture</h2>
+<pre>
+ clk_100mhz -- IBUF -- MMCME2_BASE (x10 = VCO 1000 MHz, /20) -- BUFG -- clk 50 MHz (fanout 3788)
+ btn_center -- IBUF -- 2-FF reset synchroniser (async assert, sync release; also MMCM loss of lock)
+
+ nexus32_soc  (single synchronous clock domain)
+   |-- PicoRV32 (RV32I)  +  IMEM 16 KiB (BRAM)  +  DMEM 16 KiB (BRAM)
+   |-- nexus32_uart_tx   (115200 8N1)
+   `-- nexus32_accel_bus --- MMIO 0x1000_5000 --- fir_seq_accel (shell)
+                                                    |-- coeff / sample / result RAMs
+                                                    |-- fir_tap_bram
+                                                    `-- fir_arch_selector
+                                                          |-- fir_seq_engine        (SEQ)
+                                                          |-- fir_parallel_engine   (PAR)
+                                                          `-- fir_pipelined_engine  (PIPE)
+ led[3:0]: LD0 boot sig | LD1 accel busy | LD2 done or fw PASS | LD3 trap, bus fault or accel error
+</pre>
+<ul>
+<li><b>Top level</b> (elaborated): 10 cells, 7 I/O ports, 24 nets. Implemented: 13 cells, 25 nets. Ports: <code>clk_100mhz</code>, <code>btn_center</code>, <code>led[3:0]</code>, <code>uart_tx</code>.</li>
+<li><b>Clocking:</b> one domain, <code>gen_clk_mmcm.clk_mmcm_out</code>. <code>CLKFBOUT_MULT_F=10</code>, <code>CLKOUT0_DIVIDE_F=1000/SYS_CLK_MHZ</code>. The build supports 100, 50 and 25 MHz. Illegal values hit a parameter-guard module (<code>SYS_CLK_MHZ_MUST_BE_100_50_OR_25</code>).</li>
+<li><b>Reset:</b> asynchronous assertion, release through two <code>ASYNC_REG</code> FDPE stages, so the SoC sees an active-high synchronously sampled reset.</li>
+<li><b>CPU:</b> PicoRV32 is open source and was integrated, not designed by us. The firmware is bare-metal RV32I with <b>no M extension</b>. That is why a hardware MAC matters.</li>
+</ul>
+<div class="warn"><b>Scope trap:</b> the demo page's block diagram shows a "DMA" box. The RTL shell header says this build is "a single-buffer design, not the planned full SoC bus/DMA/STREAM-DB subsystem". If asked, say: <i>DMA/streaming is planned. In this build the CPU fills the sample and coefficient RAMs through MMIO.</i></div>
+
+<h2>3. The numerical contract (why bit-exact is possible)</h2>
+<table>
+<tr><th>Stage</th><th>Format</th><th>Rule</th></tr>
+<tr><td>Inputs <i>x[n−k]</i>, <i>h[k]</i></td><td>signed Q16.16, 32 bit</td><td>1.0 = 65536</td></tr>
+<tr><td>Product</td><td>signed Q32.32, 64 bit</td><td>exact 32×32 signed multiply</td></tr>
+<tr><td>Accumulate</td><td>signed <b>Q40.32, 72 bit</b></td><td>each product sign-extended to 72 bits; <b>no intermediate rounding or saturation</b></td></tr>
+<tr><td>Post-process</td><td>signed int32 (Q16.16)</td><td>one arithmetic <code>&gt;&gt;&gt; 16</code> (floor), then <b>saturate</b> to [−2³¹, 2³¹−1]</td></tr>
+</table>
+<p><code>y[n] = sat32( ( Σ<sub>k=0..T−1</sub> h[k]·x[n−k] ) &gt;&gt;&gt; 16 )</code>, with T = <code>TAP_COUNT</code> ∈ [1, 32].</p>
+<p><b>Headroom:</b> 64-bit products plus log₂(32) = 5 bits of growth gives 69 bits, so 72 bits can never overflow for up to 32 taps. Integer addition is associative and nothing is rounded mid-way. So SEQ (serial sum), PAR (balanced tree) and PIPE (registered tree) <b>must</b> produce identical bits, whatever order they add in. Any mismatch is a real bug, never "rounding noise".</p>
+<p><b>Golden reference:</b> <code>golden_model/fir_q16.py</code> (<code>fir_dot_q16_16</code>, <code>fir_block_q16_16</code>, <code>saturate_int32</code>). The firmware folds the 1024 outputs into one checksum and compares it with the golden value <code>0xb2be7f16</code>.</p>
+
+<h2>4. The three micro-architectures</h2>
+<table>
+<tr><th></th><th>SEQ <code>fir_seq_engine</code></th><th>PAR <code>fir_parallel_engine</code></th><th>PIPE <code>fir_pipelined_engine</code></th></tr>
+<tr><td>Structure</td><td>Direct form, <b>one 32×32 signed MAC</b>, one tap per cycle from the tap source (combinational mux or 1-cycle BRAM)</td><td>LANES multipliers in parallel, inactive lanes zero-padded, <b>canonical balanced LANES→1 adder tree</b>, combinational to one output register</td><td>Same maths with a <b>registered</b> balanced reduction tree. S0 products, S1..S<sub>D</sub> tree levels, final shift/saturate register</td></tr>
+<tr><td>Latency per output</td><td>≈ T cycles (plus source latency)</td><td>1 cycle registered result</td><td><code>$clog2(LANES)+1</code> = <b>4</b> at LANES=8</td></tr>
+<tr><td>Standalone throughput</td><td>1 output / T cycles</td><td>1 / cycle (ready/valid)</td><td>1 / cycle after fill (elastic ready/valid)</td></tr>
+<tr><td>DSP48E1</td><td class="n">4</td><td class="n">32</td><td class="n">32</td></tr>
+<tr><td>LUT / FF (routed)</td><td class="n">366 / 157</td><td class="n">1048 / 35</td><td class="n">1182 / 774</td></tr>
+<tr><td>Observation</td><td>F7 muxes 62 (tap select). Smallest area</td><td>Almost no registers. About 994 LUT in post-process/tree, pure combinational depth</td><td>Register-heavy (774 FF) with only about 56 LUT post-process. Short stages</td></tr>
+</table>
+<p><b>Why 4 DSPs per 32×32 multiply:</b> a DSP48E1 multiplier is 25×18 signed, so a 32×32 signed product is tiled over 4 DSP slices with partial-product adds. 8 lanes × 4 = 32 per wide engine. 32 + 32 + 4 = <b>68 of 90</b>. LANES=16 would need 64 per wide engine, so all three engines would not fit on the XC7A35T.</p>
+
+<h2>5. Shell, control and protection (<code>fir_seq_accel</code>, MMIO base <code>0x1000_5000</code>)</h2>
+<table>
+<tr><th>Offset</th><th>Register</th><th>Function</th></tr>
+<tr><td><code>0x00</code></td><td>CTRL</td><td>bit 0 START, bit 1 RESET (wins over START), <b>bits 3:2 ARCH_SEL</b>: 00 SEQ, 01 PAR, 10 PIPE, 11 reserved → error</td></tr>
+<tr><td><code>0x04</code></td><td>STATUS</td><td>bit 0 BUSY, bit 1 DONE (sticky), bit 2 ERROR (sticky); W1C while idle</td></tr>
+<tr><td><code>0x08</code></td><td>TAP_COUNT</td><td>1..32, validated</td></tr>
+<tr><td><code>0x0c / 0x10 / 0x14</code></td><td>COEFF / INPUT / OUTPUT_PTR</td><td>byte pointers into fixed windows <code>[0x20000,0x21000)</code>, <code>[0x21000,0x22000)</code>, <code>[0x22000,0x23000)</code></td></tr>
+<tr><td><code>0x18</code></td><td>CYCLES_TOTAL</td><td>accepted START → final physical result commit</td></tr>
+<tr><td><code>0x1c</code></td><td>SAMPLE_COUNT</td><td>block length 1..1024, validated at START</td></tr>
+<tr><td><code>0x20</code></td><td>COMPUTE_CYCLES</td><td>first engine input transfer → last output transfer</td></tr>
+<tr><td><code>0x3c</code></td><td>RESULT_COUNT</td><td>successful result commits in this run</td></tr>
+</table>
+<ul>
+<li><b>Ownership interlock:</b> host writes to the sample and coefficient RAMs are denied for the whole run, including the START edge. A denied write sets a sticky debug event without corrupting BRAM or the active result.</li>
+<li><b>Defined errors, no silent garbage:</b> reserved ARCH_SEL, an illegal tap count, unmapped or malformed accesses, and writes to read-only result memory all return error responses.</li>
+<li><b>Serialised shell:</b> the shell accepts <b>one job at a time and one block window at a time</b>. All three engines share the same serialised history and result-commit path. This one fact explains the PIPE versus PAR result in section 7.</li>
+</ul>
+
+<h2 class="pb">6. Verification strategy</h2>
+<ol>
+<li><b>Golden model</b> in Python, with unit tests (repo).</li>
+<li><b>Engine-level and differential tests</b>: SEQ, PAR and PIPE against the golden model on the same vectors. The repo reports a 1,034-vector regression with 0 mismatches and a closure gate of 15 PASS / 0 FAIL, plus CI. <span class="tag t-sim">repo, not re-run by us</span></li>
+<li><b>SoC-level testbench</b> <code>tb_nexus32_soc_demo.sv</code>: runs the real firmware hex, decodes the UART bit by bit, and requires three <code>check=PASS</code> lines and the final PASS line. We ran it in xsim at LANES=4 (checksum <code>0x8c4ef45f</code>, 10248 / 5128 / 8200) and at LANES=8 (checksum <code>0xb2be7f16</code>, <b>14352 / 5136 / 9232</b>). The waveform shows <code>trap</code>, <code>cpu_bus_fault</code> and <code>accel_error</code> stuck at 0, with <code>pass_checks</code>=3 and <code>fail_checks</code>=0. <span class="tag t-sim">our run</span></li>
+<li><b>Silicon:</b> the same bitstream on a Basys 3, with a self-checking firmware report over UART. <b>82 / 82 PASS, 0 FAIL</b>, cycle counts and checksum identical to simulation. <span class="tag t-meas">measured</span></li>
+</ol>
+<p><b>Firmware sequence:</b> boot signature "NX32" (LD0) → read the build register (LANES, CLK_MHZ) → load 32 coefficients and 1024 generated samples → for each ARCH_SEL: START, poll DONE, read CYCLES_TOTAL / COMPUTE_CYCLES / RESULT_COUNT / STATUS, checksum the results → PASS only if DONE with no error, <code>result_count=1024</code> and checksum = golden → PASS signature (LD2) → UART report, repeated about every 1.6 s.</p>
+
+<h2>7. Results</h2>
+<h3>7.1 Cycle counts on silicon (1024 samples, 8 taps) <span class="tag t-meas">measured</span></h3>
+<table>
+<tr><th>Engine</th><th class="n">cycles_total</th><th class="n">compute_cycles</th><th class="n">cycles / output</th><th class="n">time @ 50 MHz</th><th class="n">vs SEQ</th></tr>
+<tr><td>SEQ</td><td class="n">14,352</td><td class="n">14,332</td><td class="n">≈ 14.0</td><td class="n">287.0 µs</td><td class="n">1.00×</td></tr>
+<tr><td>PAR</td><td class="n"><b>5,136</b></td><td class="n">5,116</td><td class="n">≈ 5.0</td><td class="n">102.7 µs</td><td class="n"><b>2.79×</b></td></tr>
+<tr><td>PIPE</td><td class="n">9,232</td><td class="n">9,212</td><td class="n">≈ 9.0</td><td class="n">184.6 µs</td><td class="n">1.55×</td></tr>
+</table>
+<p class="small">All three: <code>check=PASS</code>, <code>result_count=1024</code>, checksum <code>0xb2be7f16</code>, status <code>0x00000002</code> (DONE, no error). cycles_total − compute_cycles = 20 cycles of fixed start/commit overhead per run. Cycles/output = cycles_total / 1024.</p>
+<p><b>Why PIPE &lt; PAR here:</b> the shell issues <b>one window and waits for its result</b> before the next. So the pipeline never holds more than one transaction in flight, and each output pays the full pipeline latency (4 cycles versus PAR's 1). PIPE's one-per-cycle throughput is proven in its own testbench, but the serialised shell hides it. This is a <b>system-level bottleneck, not an engine defect</b>.</p>
+
+<h3>7.2 LANES sweep (taps = LANES) <span class="tag t-sim">repo simulation</span></h3>
+<table>
+<tr><th class="n">LANES</th><th class="n">SEQ</th><th class="n">PAR</th><th class="n">PIPE</th><th>Reading</th></tr>
+<tr><td class="n">4</td><td class="n">10,248</td><td class="n">5,128</td><td class="n">8,200</td><td rowspan="4">SEQ grows ≈ 1024 cycles per extra tap (O(T) per output). PAR stays ≈ 5 cycles/output (O(1)). PIPE grows ≈ 1 cycle/output per tree level (O(log T) latency, exposed by the serialised shell).</td></tr>
+<tr><td class="n"><b>8</b></td><td class="n"><b>14,352</b></td><td class="n"><b>5,136</b></td><td class="n"><b>9,232</b></td></tr>
+<tr><td class="n">16</td><td class="n">22,560</td><td class="n">5,152</td><td class="n">10,272</td></tr>
+<tr><td class="n">32</td><td class="n">38,976</td><td class="n">5,184</td><td class="n">11,328</td></tr>
+</table>
+<p class="small">We ran LANES=4 and 8 ourselves; 16 and 32 are the repo's regression values. Only LANES=8 was built for the board.</p>
+
+<h3>7.3 Software baseline <span class="tag t-sim">repo simulation</span></h3>
+<p>Plain C at -O2 with libgcc multiply on the same PicoRV32, measured with <code>rdcycle</code> in RTL simulation, bit-exact with the golden checksum: <b>13,289,345 cycles</b> for 8 taps (about 265.8 ms at 50 MHz). That is ≈ <b>2,590× PAR</b> and ≈ 926× SEQ. The cause: no M extension, so each 32×32 multiply becomes a shift-add loop.</p>
+
+<h3>7.4 Implementation (routed, impl_1) <span class="tag t-meas">routed report</span></h3>
+<div class="grid2">
+<table>
+<tr><th>Resource</th><th class="n">Synth</th><th class="n">Routed</th><th class="n">% of device</th></tr>
+<tr><td>LUT</td><td class="n">4,953</td><td class="n">4,695</td><td class="n">22.57%</td></tr>
+<tr><td>LUTRAM</td><td class="n"></td><td class="n">44</td><td class="n">0.46%</td></tr>
+<tr><td>FF</td><td class="n">3,612</td><td class="n">3,614</td><td class="n">8.69%</td></tr>
+<tr><td>BRAM tile</td><td class="n">13</td><td class="n">13</td><td class="n">26.00%</td></tr>
+<tr><td>DSP48E1</td><td class="n">68</td><td class="n">68</td><td class="n"><b>75.56%</b></td></tr>
+<tr><td>IO / MMCM</td><td class="n">7 / 1</td><td class="n">7 / 1</td><td class="n">6.60% / 20%</td></tr>
+</table>
+<table>
+<tr><th>Hierarchy</th><th class="n">LUT</th><th class="n">FF</th><th class="n">BRAM</th><th class="n">DSP</th></tr>
+<tr><td><code>u_cpu</code></td><td class="n">968</td><td class="n">509</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><code>u_accel_bus</code></td><td class="n">3,690</td><td class="n">3,066</td><td class="n">5</td><td class="n">68</td></tr>
+<tr><td>· <code>u_arch_selector</code></td><td class="n">2,591</td><td class="n">1,532</td><td class="n">0</td><td class="n">68</td></tr>
+<tr><td>· <code>u_tap_bram</code></td><td class="n">579</td><td class="n">5</td><td class="n">4</td><td class="n">0</td></tr>
+<tr><td><code>u_uart_tx</code></td><td class="n">23</td><td class="n">24</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>IMEM + DMEM</td><td colspan="4">8 BRAM tiles (4 + 4)</td></tr>
+</table>
+</div>
+<p class="small">LUT −258 from synthesis to routed comes from opt_design / place-time trimming and merging. The 44 LUTRAM cells are the PicoRV32 register file. DSP is the binding resource.</p>
+
+<h3>7.5 Timing at 50 MHz (20 ns) <span class="tag t-meas">routed report</span></h3>
+<table>
+<tr><th>WNS</th><th>TNS</th><th>WHS</th><th>THS</th><th>WPWS</th><th>Failing (setup/hold/PW)</th><th>Endpoints</th></tr>
+<tr><td><b>+0.468 ns</b></td><td>0.000</td><td><b>+0.014 ns</b></td><td>0.000</td><td>3.000 ns</td><td>0 / 0 / 0</td><td>14,439 setup/hold; 3,745 PW</td></tr>
+</table>
+<p><b>Critical path</b> (setup, slow corner, group <code>gen_clk_mmcm.clk_mmcm_out</code>):<br>
+<code>u_seq_engine/tap_count_q_reg[1]/C</code> → <code>u_seq_engine/result_o_reg[15]/D</code><br>
+Data path <b>19.453 ns</b> = logic 12.427 ns (63.9%) + route 7.026 ns (36.1%). <b>30 logic levels</b>: CARRY4 ×18, DSP48E1 ×2, LUT2 ×4, LUT3, LUT4, LUT6 ×3, MUXF7. Skew −0.028 ns, uncertainty 0.082 ns.</p>
+<p><b>Interpretation:</b> on the last tap, SEQ does the final 32×32 multiply (unregistered DSP cascade), the 72-bit add (long CARRY4 chain), the <code>&gt;&gt;&gt;16</code> and the saturation compare/mux, all in one cycle, straight into <code>result_o</code>. That is why 100 MHz (10 ns) is out of reach and 50 MHz just fits. The DRC advisories DPIP-1 (7) and DPOP-1 (52) say the same thing: DSP input/output pipeline registers (AREG/BREG, MREG/PREG) are unused.</p>
+
+<h3>7.6 Clock-mode "Fmax race" on the demo page <span class="tag t-est">estimate</span></h3>
+<p>Out-of-context, post-synthesis data-path delay of each engine alone (not routed) at 8 taps: SEQ 14.422 ns, PAR 17.354 ns, <b>PIPE 5.064 ns (≈ 197 MHz)</b>. Cycles × path: SEQ ≈ 207 µs, PAR ≈ 89 µs, <b>PIPE ≈ 47 µs</b>. With each engine at its own Fmax, PIPE wins at 4, 8 and 16 taps. PAR's cycle advantage wins back at 32 taps, where PIPE's path grows to 11.966 ns.</p>
+<p class="small">Why OOC SEQ (14.4 ns) &lt; routed SoC path (19.45 ns): OOC has no placement or routing, and the routed path carries 7.0 ns of interconnect between DSP columns and fabric. Quote only the routed numbers as fact.</p>
+
+<h3>7.7 DRC, methodology and power</h3>
+<ul>
+<li><b>DRC:</b> 0 errors, 163 warnings. Seen: REQP-1839 (rule limit, 20 shown), DPIP-1 ×7, DPOP-1 ×52. <b>Methodology:</b> 0 critical, 82 warnings: LUTAR-1 ×1 (a LUT drives the async preset of <code>reset_sync_q_reg</code>), SYNTH-6 ×13 (RAMs without a merged output register), and 68 more synthesis advisories. All are advisory. The RTL is frozen for the expo.</li>
+<li><b>Power</b> <span class="tag t-est">vectorless estimate, confidence Medium</span>: total 0.194 W = dynamic 0.122 W + device static 0.073 W. <b>MMCM 0.106 W = 87% of dynamic</b>; clocks 5 mW, signals 4 mW, logic 3 mW, BRAM 2 mW, DSP 1 mW, I/O 1 mW. Junction estimate 26.0 °C (25 °C ambient, θJA 5.0 °C/W). Vccint 0.026 A @ 1.0 V; Vccaux 0.071 A (MMCM rail). Vectorless, so <b>not usable to compare engines</b>.</li>
+<li><b>Die temperature:</b> 33.3 °C from the XADC System Monitor (chart ≈ 32–34.5 °C) <span class="tag t-meas">measured</span>. It differs from the 26 °C estimate because the two are different kinds of number.</li>
+</ul>
+
+<h2 class="pb">8. Limits (state them first) and next steps</h2>
+<table>
+<tr><th style="width:42%">Limit</th><th>Next step</th></tr>
+<tr><td>SEQ final-tap MAC + shift + saturate in one cycle caps the SoC at 50 MHz</td><td>Register the DSP cascade (MREG/PREG) and split post-process into its own stage. Retime the 72-bit add. Target 100 MHz.</td></tr>
+<tr><td>Shell is single-job, single-window: PIPE throughput hidden</td><td>Allow multiple outstanding windows (credit-based ready/valid into the engine). This should let PAR and PIPE move towards their standalone one-output-per-cycle throughput (not yet measured).</td></tr>
+<tr><td>DSP is the binding resource (75.6%)</td><td>Share DSPs across engines, or time-multiplex, for LANES ≥ 16.</td></tr>
+<tr><td>Input is a generated test pattern</td><td>DMA / streaming input from an ADC (Pmod) or a host link</td></tr>
+<tr><td>One board, one build. Power is an estimate</td><td>SAIF-annotated power from simulation activity; more boards and builds</td></tr>
+<tr><td>Hold slack +0.014 ns, setup +0.468 ns: thin</td><td>Any RTL change needs full timing re-closure before a new bitstream</td></tr>
+</table>
+
+<h2>9. Showing the demo page to an expert</h2>
+<p><code>nexus32_live_demo.html</code>: <b>F</b> full screen · <b>Space/→</b> next step · <b>1/2/3</b> act · <b>R</b> re-run race. Every number on the page is tagged simulation / estimate / measured on board.</p>
+<table>
+<tr><th style="width:22%">Step</th><th>Point at</th><th>Line for a VLSI audience</th></tr>
+<tr><td>Act 1 Signal lab</td><td>Coefficients panel (<code>h[k]</code> in decimal and hex), SNR in/out, taps 4→32</td><td>"Windowed-sinc low-pass, Hamming window, coefficients quantised to Q16.16 exactly as loaded into the BRAM. The filtered trace is computed with the hardware contract: 72-bit accumulate, floor ÷65536, saturate. The group delay is (T−1)/2."</td></tr>
+<tr><td>Act 2 Race, same 50 MHz</td><td>CPU-alone bar versus the three engines</td><td>"Same SoC, same clock. The CPU-alone baseline is 13.3 M cycles because RV32I has no MUL. PAR is about 5 cycles per output. PIPE pays 4-cycle latency per window because the shell serialises."</td></tr>
+<tr><td>Poll + Twist (Own Fmax)</td><td>Mode text says "estimated Fmax"</td><td>"These are OOC post-synthesis estimates per engine, not routed. The point: PAR wins on cycles, PIPE wins on cycle time. Throughput = cycles × period."</td></tr>
+<tr><td>Act 3 Live board</td><td>Connect board → BTNC, or Replay 13 Nov log</td><td>"This parses the board's UART. Only board data is tagged 'measured on board', and it replaces the simulated race numbers."</td></tr>
+</table>
+
+<h2>10. Closing statement (about 25 seconds)</h2>
+<div class="say"><b class="who">Aneesh:</b> "To summarise: one bit-exact numerical contract, three architectures, a runtime switch, and silicon that reproduces simulation cycle for cycle. The numbers show the textbook trade-off on real hardware. Parallel buys latency with 32 DSPs. Pipelining buys cycle time with 774 flip-flops. The sequential MAC is the smallest, but it is the critical path. Our next steps are clear from the timing report: pipeline the sequential MAC to reach 100 MHz, and let the shell keep the pipeline full. Thank you, we would love your questions."</div>
+
+<h2>11. Hard questions from VLSI faculty</h2>
+<table>
+<tr><th style="width:34%">Question</th><th>Answer</th></tr>
+<tr><td>Is +0.014 ns hold slack a risk?</td><td>Hold is checked at the fast corner and only needs to be ≥ 0. It is positive with 0 failing endpoints. Small hold margins are normal on a single-domain design, because the router adds delay only as needed. It would need recheck after any rebuild.</td></tr>
+<tr><td>Why is MMCM 87% of dynamic power?</td><td>The VCO runs at 1 GHz with analog bias, while the fabric toggles little at 50 MHz. It is also a vectorless estimate (default toggle rates), so treat it as indicative only.</td></tr>
+<tr><td>Why does PAR have only 35 FF?</td><td>The multipliers and adder tree are combinational into one result register. The depth sits in LUT/CARRY logic (≈ 994 LUT), not in flops.</td></tr>
+<tr><td>Why does SEQ use 4 DSP and not 1?</td><td>The DSP48E1 is 25×18. A 32×32 signed product needs a 2×2 tiling of DSPs.</td></tr>
+<tr><td>Why not use the DSP's internal pipeline registers?</td><td>That changes the cycle-level behaviour of a frozen, verified RTL. It is our first optimisation (DPIP/DPOP advisories), but it needs re-verification and re-closure.</td></tr>
+<tr><td>Any CDC?</td><td>One synchronous domain. The only asynchronous input is the button (and MMCM lock), handled by a 2-stage reset synchroniser. LUTAR-1 flags a LUT on its async preset. That is advisory and noted.</td></tr>
+<tr><td>How do you know SEQ/PAR/PIPE are equivalent, not just matching one checksum?</td><td>Per-engine differential tests against the golden model on many vectors (repo regression), plus the SoC test. Exact integer arithmetic means order-independence is guaranteed, so any mismatch is a bug.</td></tr>
+<tr><td>What does cycles_total measure exactly?</td><td>From the accepted START to the final physical result commit, counted in hardware. compute_cycles runs from the first engine input to the last output. The difference is 20 cycles.</td></tr>
+<tr><td>Why is the routed LUT count lower than synthesis?</td><td>Implementation-time optimisation (constant propagation, LUT combining, remap). FF, DSP and BRAM are unchanged.</td></tr>
+<tr><td>Saturation versus wrap: why?</td><td>DSP practice: overflow clamps to full-scale instead of flipping sign. It is part of the contract, so the golden model does the same.</td></tr>
+<tr><td>Did you design PicoRV32? Did you use AI?</td><td>"No, PicoRV32 is an open-source core we integrated. We used an AI assistant for guidance through the flow and tooling. We ran every step ourselves and can explain every number."</td></tr>
+<tr><td>Could this go to ASIC?</td><td>The RTL is plain synthesizable SystemVerilog. DSP/LUT figures would not transfer, but the architectural trade-off would. The multiplier would become a standard-cell array, and timing would change.</td></tr>
+</table>
+
+<footer>NEXUS-32 technical brief · numbers from the 13 Nov 2026 routed Vivado 2024.2 reports, the Basys 3 UART log (82/82 PASS) and the project repository. Repo-only claims are labelled; nothing here was re-synthesised after 13 Nov.</footer>
+</body></html>

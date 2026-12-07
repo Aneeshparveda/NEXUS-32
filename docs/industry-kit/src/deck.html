@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Technical Deck</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+:root{
+  --ink:#13222b; --muted:#53636d; --line:#cfd8dd; --bg:#ffffff; --soft:#f3f7f9;
+  --acc:#0b5fa5; --seq:#d9861a; --par:#2b74cc; --pipe:#0f9a7e; --cpu:#3b9446; --mem:#7a5cc2; --sw:#8b979f; --crit:#d23b3b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+.slide{width:1280px;height:720px;position:relative;overflow:hidden;break-after:page;page-break-after:always;background:var(--bg)}
+.slide:last-child{break-after:auto;page-break-after:auto}
+.hd{position:absolute;left:50px;right:50px;top:30px}
+.kick{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h2{font-size:34px;margin:4px 0 0;letter-spacing:-.4px;line-height:1.12}
+.body{position:absolute;left:50px;right:50px;top:122px;bottom:96px}
+.say{position:absolute;left:0;right:0;bottom:0;height:78px;background:#0e2a36;color:#e8f2f5;padding:12px 50px 0 50px;font-size:15.5px;line-height:1.35}
+.say b{color:#7fd6c2;letter-spacing:.08em;font-size:12px;margin-right:8px}
+.pn{position:absolute;right:50px;top:36px;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;font-weight:700;vertical-align:middle;letter-spacing:.02em}
+.meas{background:#dcf2e1;color:#1c6b31}.sim{background:#e1eafb;color:#21499a}.est{background:#fdebc8;color:#8a5300}
+.cols{display:grid;gap:28px;height:100%}
+.c2{grid-template-columns:1fr 1fr}.c32{grid-template-columns:1.25fr 1fr}.c23{grid-template-columns:1fr 1.3fr}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 18px;background:#fff}
+.card h3{margin:0 0 6px;font-size:18px}
+ul.b{margin:6px 0;padding-left:22px;font-size:18px;line-height:1.45}
+ul.b li{margin:4px 0}
+.big{font-size:21px;line-height:1.45}
+table.t{border-collapse:collapse;width:100%;font-size:16px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left}
+table.t th{background:var(--soft);font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code,.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.88em}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.kpi .l{font-size:14px;color:var(--muted);margin-top:2px}
+svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+.sv{width:100%;height:100%}
+pre.uart{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13.2px;background:#0b1a21;color:#bfe9dc;border-radius:10px;padding:14px 16px;margin:0;line-height:1.5;white-space:pre}
+pre.uart .ok{color:#62f0b8;font-weight:700}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style></head>
+<body>
+
+<!-- ============ 1 TITLE ============ -->
+<section class="slide" style="background:linear-gradient(135deg,#0e2a36 0%,#123d4e 60%,#0b5fa5 140%);color:#eaf4f7">
+  <div style="position:absolute;left:70px;top:70px;right:70px">
+    <div class="kick" style="color:#7fd6c2">Digital design · FPGA · RISC-V SoC</div>
+    <div style="font-size:84px;font-weight:800;letter-spacing:-2px;margin-top:10px">NEXUS-32</div>
+    <div style="font-size:30px;line-height:1.3;max-width:1000px;margin-top:6px">One RISC-V SoC, three FIR accelerator architectures,<br>one bit-exact numerical contract, proven on real silicon.</div>
+    <div style="font-size:18px;color:#b9d3dc;margin-top:18px">PicoRV32 · Q16.16 FIR · Sequential / Parallel / Pipelined · Basys 3 (Artix-7 <span class="mono">xc7a35tcpg236-1</span>) · Vivado 2024.2</div>
+  </div>
+  <div style="position:absolute;left:70px;right:70px;bottom:120px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px">
+    <div style="border:1px solid #3d6a7a;border-radius:10px;padding:14px 16px"><div style="font-size:34px;font-weight:800;color:#62f0b8">82 / 82</div><div style="color:#b9d3dc">board reports PASS</div></div>
+    <div style="border:1px solid #3d6a7a;border-radius:10px;padding:14px 16px"><div style="font-size:34px;font-weight:800">50 MHz</div><div style="color:#b9d3dc">timing met, WNS +0.468 ns</div></div>
+    <div style="border:1px solid #3d6a7a;border-radius:10px;padding:14px 16px"><div style="font-size:34px;font-weight:800">68 / 90</div><div style="color:#b9d3dc">DSP48E1 slices used</div></div>
+    <div style="border:1px solid #3d6a7a;border-radius:10px;padding:14px 16px"><div style="font-size:34px;font-weight:800">= sim</div><div style="color:#b9d3dc">silicon cycles equal simulation</div></div>
+  </div>
+  <div style="position:absolute;left:70px;bottom:50px;font-size:17px;color:#b9d3dc">P. Aneesh · Sai Manish · Chakshu Varma · Mini Project-II, 3 Dec 2026</div>
+</section>
+
+<!-- ============ 2 QUESTION ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">The question</div><h2>Same maths, three hardware designs: what does each really cost?</h2></div><div class="pn">2</div>
+  <div class="body"><div class="cols c23">
+    <div>
+      <ul class="b">
+        <li>A FIR filter is <b>multiply-accumulate (MAC) heavy</b>: 8 taps means 8 MACs per output.</li>
+        <li>Our CPU is <b>RV32I with no multiplier</b> (no M extension). Every 32×32 multiply becomes a shift-and-add loop.</li>
+        <li>So we offload the work to <b>hardware engines</b>, but <i>which</i> engine?</li>
+        <li>NEXUS-32 builds <b>three</b> of them behind one interface and <b>measures</b> them fairly: same data, same memory, same CPU, same clock.</li>
+      </ul>
+    </div>
+    <div class="card" style="padding:12px 14px">
+      <h3>1024 samples, 8 taps: cycles to finish <span class="small" style="font-size:13px;color:var(--muted);font-weight:400">(log scale)</span></h3>
+      <svg class="sv" viewBox="0 0 640 340" style="height:330px">
+        <g font-size="15">
+          <line x1="150" y1="20" x2="150" y2="290" stroke="#9aa7ae"/>
+          <!-- ticks: 1e3 at 150, 1e4 at 150+107, 1e5 +214, 1e6 +321, 1e7 +428 -->
+          <g stroke="#e3e9ec">
+            <line x1="257" y1="20" x2="257" y2="290"/><line x1="364" y1="20" x2="364" y2="290"/><line x1="471" y1="20" x2="471" y2="290"/><line x1="578" y1="20" x2="578" y2="290"/>
+          </g>
+          <g fill="#6a7880" font-size="12" text-anchor="middle">
+            <text x="150" y="308">1k</text><text x="257" y="308">10k</text><text x="364" y="308">100k</text><text x="471" y="308">1M</text><text x="578" y="308">10M</text>
+          </g>
+          <text x="140" y="58" text-anchor="end">CPU alone</text>
+          <rect x="150" y="38" width="441" height="34" rx="4" fill="var(--sw)"/>
+          <text x="584" y="61" text-anchor="end" fill="#fff" font-weight="700">13,289,345</text>
+          <text x="140" y="118" text-anchor="end">SEQ engine</text>
+          <rect x="150" y="98" width="124" height="34" rx="4" fill="var(--seq)"/>
+          <text x="282" y="121" font-weight="700">14,352</text>
+          <text x="140" y="178" text-anchor="end">PIPE engine</text>
+          <rect x="150" y="158" width="104" height="34" rx="4" fill="var(--pipe)"/>
+          <text x="262" y="181" font-weight="700">9,232</text>
+          <text x="140" y="238" text-anchor="end">PAR engine</text>
+          <rect x="150" y="218" width="76" height="34" rx="4" fill="var(--par)"/>
+          <text x="234" y="241" font-weight="700">5,136</text>
+        </g>
+        <text x="150" y="334" font-size="12.5" fill="#53636d">CPU-alone: repo RTL simulation (rdcycle, C -O2). Engines: measured on the board.</text>
+      </svg>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"Filtering is just multiply-and-add, but our CPU has no multiplier. On its own it needs about 13 million cycles for one block. The parallel engine needs 5,136, about 2,600 times fewer. The real question is which engine design is best, and at what cost."</div>
+</section>
+
+<!-- ============ 3 FIR ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Background</div><h2>The workload: an 8-tap direct-form FIR filter</h2></div><div class="pn">3</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 340" style="height:330px">
+      <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4b54"/></marker></defs>
+      <g font-size="16" stroke="#3b4b54" stroke-width="2" fill="none">
+        <text x="10" y="56" fill="#13222b" stroke="none" font-weight="700">x[n]</text>
+        <line x1="50" y1="50" x2="1110" y2="50" marker-end="url(#ar)"/>
+      </g>
+      <!-- delay boxes between taps -->
+      <g font-size="15" text-anchor="middle">
+        <!-- tap x positions -->
+        <g id="taps">
+        </g>
+      </g>
+      <!-- draw 8 taps -->
+      <g font-size="15" text-anchor="middle" stroke-width="2">
+        <!-- tap 0 at x=90, spacing 140 -->
+        <g><line x1="90" y1="50" x2="90" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="90" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="90" y="168" fill="#13222b">×h0</text><line x1="90" y1="184" x2="90" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="140" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="170" y="56">z⁻¹</text></g>
+        <g><line x1="230" y1="50" x2="230" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="230" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="230" y="168">×h1</text><line x1="230" y1="184" x2="230" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="280" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="310" y="56">z⁻¹</text></g>
+        <g><line x1="370" y1="50" x2="370" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="370" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="370" y="168">×h2</text><line x1="370" y1="184" x2="370" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="420" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="450" y="56">z⁻¹</text></g>
+        <g><line x1="510" y1="50" x2="510" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="510" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="510" y="168">×h3</text><line x1="510" y1="184" x2="510" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="560" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="590" y="56">z⁻¹</text></g>
+        <g><line x1="650" y1="50" x2="650" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="650" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="650" y="168">×h4</text><line x1="650" y1="184" x2="650" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="700" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="730" y="56">z⁻¹</text></g>
+        <g><line x1="790" y1="50" x2="790" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="790" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="790" y="168">×h5</text><line x1="790" y1="184" x2="790" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="840" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="870" y="56">z⁻¹</text></g>
+        <g><line x1="930" y1="50" x2="930" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="930" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="930" y="168">×h6</text><line x1="930" y1="184" x2="930" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+        <g><rect x="980" y="30" width="60" height="40" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="1010" y="56">z⁻¹</text></g>
+        <g><line x1="1070" y1="50" x2="1070" y2="140" stroke="#3b4b54" marker-end="url(#ar)"/><circle cx="1070" cy="162" r="22" fill="#fff4e3" stroke="var(--seq)"/><text x="1070" y="168">×h7</text><line x1="1070" y1="184" x2="1070" y2="252" stroke="#3b4b54" marker-end="url(#ar)"/></g>
+      </g>
+      <rect x="60" y="255" width="1040" height="44" rx="8" fill="#e8f1fb" stroke="var(--par)" stroke-width="2"/>
+      <text x="580" y="284" text-anchor="middle" font-size="18" font-weight="700">Σ  sum of 8 products  →  y[n]</text>
+      <text x="60" y="20" font-size="13" fill="#53636d">delay line (sample history) →</text>
+    </svg>
+    <div class="cols c2" style="height:auto;margin-top:6px">
+      <div class="card"><b>Equation</b> &nbsp; <span class="mono" style="font-size:19px">y[n] = Σ<sub>k=0..7</sub> h[k] · x[n−k]</span> &nbsp; 8 MACs per output, 1024 outputs per block.</div>
+      <div class="card"><b>Test data</b> (no RNG, fully reproducible): samples from an LCG <span class="mono">s = 5s + 0x30001</span>, <span class="mono">x = int32(s) &gt;&gt; 12</span>. Coefficients <span class="mono">h[k] = 0.5 − k/32</span> in Q16.16.</div>
+    </div>
+  </div>
+  <div class="say"><b>SAY</b>"A FIR filter keeps the last 8 samples, multiplies each by a fixed weight and adds them up. That is 8 multiply-accumulates per output. The test data comes from a fixed formula, so a Python model can predict every output bit exactly."</div>
+</section>
+
+<!-- ============ 4 CONTRACT ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">The core idea</div><h2>One numerical contract → bit-exact across every architecture</h2></div><div class="pn">4</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 300" style="height:290px">
+      <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4b54"/></marker></defs>
+      <g font-size="15" text-anchor="middle">
+        <rect x="0" y="40" width="150" height="70" rx="8" fill="#fff4e3" stroke="var(--seq)" stroke-width="2"/><text x="75" y="70" font-weight="700">x[n−k]</text><text x="75" y="93">Q16.16 · 32 b</text>
+        <rect x="0" y="150" width="150" height="70" rx="8" fill="#fff4e3" stroke="var(--seq)" stroke-width="2"/><text x="75" y="180" font-weight="700">h[k]</text><text x="75" y="203">Q16.16 · 32 b</text>
+        <circle cx="215" cy="130" r="30" fill="#fff" stroke="#3b4b54" stroke-width="2"/><text x="215" y="137" font-size="22" font-weight="700">×</text>
+        <path d="M150,75 L188,115 M150,185 L188,145" stroke="#3b4b54" stroke-width="2" fill="none" marker-end="url(#ar2)"/>
+        <line x1="245" y1="130" x2="285" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="290" y="95" width="160" height="70" rx="8" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="370" y="125" font-weight="700">product</text><text x="370" y="148">Q32.32 · 64 b exact</text>
+        <line x1="450" y1="130" x2="490" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="495" y="95" width="170" height="70" rx="8" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="580" y="125" font-weight="700">sign-extend</text><text x="580" y="148">to 72 b</text>
+        <line x1="665" y1="130" x2="705" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="710" y="85" width="170" height="90" rx="8" fill="#e8f1fb" stroke="var(--par)" stroke-width="3"/><text x="795" y="117" font-weight="700">Σ accumulate</text><text x="795" y="140">Q40.32 · 72 b</text><text x="795" y="161" font-size="13" fill="#b03030" font-weight="700">no rounding, no clamp</text>
+        <line x1="880" y1="130" x2="915" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="920" y="95" width="110" height="70" rx="8" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="975" y="125" font-weight="700">&gt;&gt;&gt; 16</text><text x="975" y="148">floor</text>
+        <line x1="1030" y1="130" x2="1060" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#ar2)"/>
+        <rect x="1065" y="85" width="115" height="90" rx="8" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="3"/><text x="1122" y="117" font-weight="700">saturate</text><text x="1122" y="140">int32</text><text x="1122" y="161">Q16.16 y[n]</text>
+        <text x="795" y="225" font-size="14" fill="#53636d">64 b + log₂(32) = 69 b ≤ 72 b → can never overflow (up to 32 taps)</text>
+        <text x="975" y="198" font-size="13" fill="#53636d">applied ONCE</text>
+      </g>
+      <text x="0" y="285" font-size="15" fill="#53636d">1.0 = 65536 in Q16.16. Saturation clamps to [−2³¹, 2³¹−1] instead of wrapping (overflow never flips the sign).</text>
+    </svg>
+    <div class="cols c2" style="height:auto">
+      <div class="card"><h3>Why this matters</h3>Integer addition is associative and nothing is rounded mid-way, so <b>serial sum (SEQ), adder tree (PAR) and registered tree (PIPE) must give identical bits</b>. Any mismatch is a real bug, never "rounding noise".</div>
+      <div class="card"><h3>The oracle</h3><span class="mono">golden_model/fir_q16.py</span> computes the reference. The firmware folds 1024 outputs into <span class="mono">chk = rotl32(chk,5) ⊕ y</span> and expects <b class="mono">0xb2be7f16</b>. We recomputed it from the model: exact match.</div>
+    </div>
+  </div>
+  <div class="say"><b>SAY</b>"This is the heart of the project. Every engine multiplies exactly, accumulates in 72 bits with no rounding, then shifts once and clamps once. Because nothing is rounded mid-way, all three engines and the Python model must agree to the last bit. That makes the comparison fair."</div>
+</section>
+
+<!-- ============ 5 SOC ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Architecture</div><h2>System-on-chip block diagram</h2></div><div class="pn">5</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 500">
+      <defs><marker id="a5" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#3b4b54"/></marker></defs>
+      <rect x="140" y="4" width="1036" height="492" rx="14" fill="none" stroke="#9aa7ae" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="158" y="26" font-size="14" fill="#53636d" font-weight="700">Basys 3 · Artix-7 XC7A35T</text>
+      <g font-size="14">
+        <!-- pins -->
+        <text x="0" y="74" font-weight="700">clk_100mhz</text><line x1="88" y1="70" x2="160" y2="70" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <text x="0" y="154" font-weight="700">btn_center</text><line x1="88" y1="150" x2="160" y2="150" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <text x="0" y="404" font-weight="700">uart_tx</text><line x1="380" y1="400" x2="62" y2="400" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <text x="0" y="464" font-weight="700">led[3:0]</text><line x1="380" y1="460" x2="70" y2="460" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <!-- clock / reset -->
+        <rect x="165" y="45" width="170" height="52" rx="7" fill="#eef3f6" stroke="#3b4b54"/><text x="250" y="68" text-anchor="middle" font-weight="700">MMCM + BUFG</text><text x="250" y="87" text-anchor="middle">100 → 50 MHz</text>
+        <rect x="165" y="125" width="170" height="52" rx="7" fill="#eef3f6" stroke="#3b4b54"/><text x="250" y="148" text-anchor="middle" font-weight="700">reset sync</text><text x="250" y="167" text-anchor="middle">2 FF, async assert</text>
+        <line x1="335" y1="70" x2="372" y2="70" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <line x1="335" y1="150" x2="372" y2="150" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <!-- soc -->
+        <rect x="360" y="36" width="806" height="452" rx="12" fill="#fafcfd" stroke="#3b4b54" stroke-width="1.5"/>
+        <text x="375" y="56" font-size="13" fill="#53636d" font-weight="700">nexus32_soc · single 50 MHz clock domain</text>
+        <rect x="385" y="70" width="180" height="90" rx="8" fill="#e5f3e6" stroke="var(--cpu)" stroke-width="2"/><text x="475" y="105" text-anchor="middle" font-weight="700" font-size="17">PicoRV32</text><text x="475" y="126" text-anchor="middle">RV32I CPU (no MUL)</text><text x="475" y="145" text-anchor="middle" font-size="12" fill="#53636d">968 LUT · 509 FF</text>
+        <rect x="385" y="185" width="86" height="58" rx="7" fill="#efe9fa" stroke="var(--mem)" stroke-width="2"/><text x="428" y="210" text-anchor="middle" font-weight="700">IMEM</text><text x="428" y="229" text-anchor="middle" font-size="12">16 KiB BRAM</text>
+        <rect x="479" y="185" width="86" height="58" rx="7" fill="#efe9fa" stroke="var(--mem)" stroke-width="2"/><text x="522" y="210" text-anchor="middle" font-weight="700">DMEM</text><text x="522" y="229" text-anchor="middle" font-size="12">16 KiB BRAM</text>
+        <line x1="475" y1="160" x2="475" y2="183" stroke="#3b4b54" stroke-width="2"/>
+        <rect x="385" y="375" width="180" height="50" rx="7" fill="#eef3f6" stroke="#3b4b54"/><text x="475" y="397" text-anchor="middle" font-weight="700">UART TX</text><text x="475" y="415" text-anchor="middle" font-size="12">115200 8N1</text>
+        <rect x="385" y="437" width="180" height="42" rx="7" fill="#eef3f6" stroke="#3b4b54"/><text x="475" y="463" text-anchor="middle" font-weight="700">LED status</text>
+        <!-- bus -->
+        <rect x="592" y="70" width="58" height="409" rx="8" fill="#dfe8ee" stroke="#3b4b54"/><text x="621" y="275" text-anchor="middle" font-weight="700" transform="rotate(-90 621 275)">CPU bus / MMIO decode</text>
+        <line x1="565" y1="115" x2="590" y2="115" stroke="#3b4b54" stroke-width="2"/>
+        <line x1="592" y1="400" x2="567" y2="400" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <line x1="592" y1="458" x2="567" y2="458" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <line x1="650" y1="130" x2="677" y2="130" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        
+        <!-- shell -->
+        <rect x="680" y="70" width="474" height="409" rx="10" fill="#fff" stroke="var(--acc)" stroke-width="2"/>
+        <text x="695" y="92" font-weight="700" fill="var(--acc)">fir_seq_accel · accelerator shell · MMIO 0x1000_5000</text>
+        <rect x="695" y="105" width="140" height="56" rx="7" fill="#e8f1fb" stroke="var(--acc)"/><text x="765" y="129" text-anchor="middle" font-weight="700">CSRs</text><text x="765" y="148" text-anchor="middle" font-size="12">control + counters</text>
+        <rect x="695" y="172" width="140" height="44" rx="7" fill="#efe9fa" stroke="var(--mem)"/><text x="765" y="199" text-anchor="middle">Sample RAM</text>
+        <rect x="695" y="224" width="140" height="44" rx="7" fill="#efe9fa" stroke="var(--mem)"/><text x="765" y="251" text-anchor="middle">Coeff RAM</text>
+        <rect x="695" y="276" width="140" height="44" rx="7" fill="#efe9fa" stroke="var(--mem)"/><text x="765" y="303" text-anchor="middle">Result RAM</text>
+        <rect x="695" y="330" width="140" height="70" rx="7" fill="#fdf0f0" stroke="var(--crit)"/><text x="765" y="356" text-anchor="middle" font-weight="700">Block ctrl</text><text x="765" y="374" text-anchor="middle" font-size="12">1..1024 samples</text><text x="765" y="390" text-anchor="middle" font-size="12">ownership interlock</text>
+        <rect x="855" y="105" width="285" height="50" rx="7" fill="#efe9fa" stroke="var(--mem)"/><text x="997" y="135" text-anchor="middle" font-weight="700">u_tap_bram · coefficients to engines</text>
+        <rect x="855" y="172" width="285" height="50" rx="7" fill="#eef3f6" stroke="#3b4b54"/><text x="997" y="194" text-anchor="middle" font-weight="700">u_arch_selector</text><text x="997" y="213" text-anchor="middle" font-size="12">CTRL[3:2] = ARCH_SEL</text>
+        <line x1="900" y1="222" x2="900" y2="245" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <line x1="997" y1="222" x2="997" y2="245" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <line x1="1094" y1="222" x2="1094" y2="245" stroke="#3b4b54" stroke-width="2" marker-end="url(#a5)"/>
+        <rect x="855" y="248" width="90" height="112" rx="8" fill="#fff4e3" stroke="var(--seq)" stroke-width="2.5"/><text x="900" y="282" text-anchor="middle" font-weight="700" font-size="17">SEQ</text><text x="900" y="305" text-anchor="middle" font-size="12">1 MAC</text><text x="900" y="323" text-anchor="middle" font-size="12">4 DSP</text><text x="900" y="341" text-anchor="middle" font-size="12">00</text>
+        <rect x="952" y="248" width="90" height="112" rx="8" fill="#e8f1fb" stroke="var(--par)" stroke-width="2.5"/><text x="997" y="282" text-anchor="middle" font-weight="700" font-size="17">PAR</text><text x="997" y="305" text-anchor="middle" font-size="12">8 MAC + tree</text><text x="997" y="323" text-anchor="middle" font-size="12">32 DSP</text><text x="997" y="341" text-anchor="middle" font-size="12">01</text>
+        <rect x="1049" y="248" width="90" height="112" rx="8" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2.5"/><text x="1094" y="282" text-anchor="middle" font-weight="700" font-size="17">PIPE</text><text x="1094" y="305" text-anchor="middle" font-size="12">8 MAC, staged</text><text x="1094" y="323" text-anchor="middle" font-size="12">32 DSP</text><text x="1094" y="341" text-anchor="middle" font-size="12">10</text>
+        <path d="M997,360 L997,385 L840,385 L840,300 L837,300" stroke="#3b4b54" stroke-width="2" fill="none" marker-end="url(#a5)"/>
+        <text x="855" y="424" font-size="12" fill="#53636d">result commit: serialised, one window at a time</text>
+        <text x="855" y="452" font-size="13" fill="#53636d">11 = reserved → error response, not garbage</text>
+      </g>
+    </svg>
+  </div>
+  <div class="say"><b>SAY</b>"Everything here is inside one FPGA. The open-source PicoRV32 CPU runs our firmware from block RAM. It talks to the accelerator through memory-mapped registers at 0x1000_5000. Two bits of the control register pick the engine: 00 sequential, 01 parallel, 10 pipelined."</div>
+</section>
+
+<!-- ============ 6 CLOCK RESET ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Architecture</div><h2>Clocking and reset: one clean synchronous domain</h2></div><div class="pn">6</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 250" style="height:250px">
+      <defs><marker id="a6" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#3b4b54"/></marker></defs>
+      <g font-size="15" text-anchor="middle">
+        <text x="55" y="58" font-weight="700">100 MHz osc</text>
+        <line x1="110" y1="52" x2="150" y2="52" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="153" y="27" width="80" height="50" rx="6" fill="#eef3f6" stroke="#3b4b54"/><text x="193" y="57">IBUF</text>
+        <line x1="233" y1="52" x2="268" y2="52" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="271" y="10" width="330" height="84" rx="8" fill="#e8f1fb" stroke="var(--acc)" stroke-width="2"/>
+        <text x="436" y="33" font-weight="700">MMCME2_BASE</text>
+        <text x="436" y="58">×10 → VCO 1000 MHz</text>
+        <text x="436" y="81">÷ (1000 / SYS_CLK_MHZ) = ÷20</text>
+        <line x1="601" y1="52" x2="636" y2="52" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="639" y="27" width="80" height="50" rx="6" fill="#eef3f6" stroke="#3b4b54"/><text x="679" y="57">BUFG</text>
+        <line x1="719" y1="52" x2="754" y2="52" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="757" y="22" width="420" height="60" rx="8" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2"/><text x="967" y="48" font-weight="700">clk 50 MHz (20 ns period)</text><text x="967" y="70">global net, fanout 3,788</text>
+
+        <text x="55" y="178" font-weight="700">BTNC</text>
+        <line x1="85" y1="172" x2="150" y2="172" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="153" y="147" width="80" height="50" rx="6" fill="#eef3f6" stroke="#3b4b54"/><text x="193" y="177">IBUF</text>
+        <line x1="233" y1="172" x2="285" y2="172" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <text x="258" y="225" font-size="13" fill="#53636d">+ MMCM loss of lock</text>
+        <rect x="288" y="142" width="110" height="60" rx="6" fill="#fff" stroke="#3b4b54" stroke-width="2"/><text x="343" y="168">FDPE</text><text x="343" y="188" font-size="12">ASYNC_REG</text>
+        <line x1="398" y1="172" x2="440" y2="172" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="443" y="142" width="110" height="60" rx="6" fill="#fff" stroke="#3b4b54" stroke-width="2"/><text x="498" y="168">FDPE</text><text x="498" y="188" font-size="12">ASYNC_REG</text>
+        <line x1="553" y1="172" x2="754" y2="172" stroke="#3b4b54" stroke-width="2" marker-end="url(#a6)"/>
+        <rect x="757" y="142" width="420" height="60" rx="8" fill="#fdf0f0" stroke="var(--crit)" stroke-width="2"/><text x="967" y="168" font-weight="700">SoC reset: active-high, synchronously released</text><text x="967" y="190">assert immediately · release after 2 clocks</text>
+      </g>
+    </svg>
+    <div class="cols c2" style="height:auto;margin-top:8px">
+      <div class="card"><h3>Why 50 MHz?</h3>The longest path is <b>19.453 ns</b>. 100 MHz needs 10 ns, so it cannot close. 50 MHz gives 20 ns and closes with <b>+0.468 ns</b>. The top level supports 100 / 50 / 25 MHz. Any other value hits a guard module <span class="mono">SYS_CLK_MHZ_MUST_BE_100_50_OR_25</span>, which stops elaboration.</div>
+      <div class="card"><h3>Why a reset synchroniser?</h3>The button is asynchronous. Releasing reset on a random edge could put flip-flops into metastability. Two <span class="mono">ASYNC_REG</span> stages give a clean, synchronous release. <b>BTNC is a reset</b>, not a "start" button: the firmware reruns and reprints.</div>
+    </div>
+  </div>
+  <div class="say"><b>SAY</b>"The board's 100 MHz clock goes into an MMCM, which multiplies by 10 and divides by 20 to give 50 MHz on a global buffer. The centre button enters through a two-flop synchroniser, so reset releases cleanly. The whole SoC is one synchronous clock domain, so there is no clock-domain crossing to worry about."</div>
+</section>
+
+<!-- ============ 7 SEQ ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Engine 1 of 3 · Sequential</div><h2>SEQ: one MAC, one tap per cycle, smallest area</h2></div><div class="pn">7</div>
+  <div class="body"><div class="cols c32">
+    <svg class="sv" viewBox="0 0 700 470">
+      <defs><marker id="a7" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#3b4b54"/></marker>
+      <marker id="a7r" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#d23b3b"/></marker></defs>
+      <g font-size="14" text-anchor="middle">
+        <rect x="10" y="20" width="150" height="60" rx="7" fill="#fdf0f0" stroke="var(--crit)" stroke-width="2.5"/><text x="85" y="46" font-weight="700">tap_count_q</text><text x="85" y="66" font-size="12">tap counter (reg)</text>
+        <line x1="160" y1="50" x2="215" y2="50" stroke="#3b4b54" stroke-width="2" marker-end="url(#a7)"/>
+        <rect x="218" y="20" width="190" height="60" rx="7" fill="#efe9fa" stroke="var(--mem)" stroke-width="2"/><text x="313" y="46" font-weight="700">tap source</text><text x="313" y="66" font-size="12">coeff h[k] + sample x[n−k]</text>
+        <line x1="313" y1="80" x2="313" y2="120" stroke="#3b4b54" stroke-width="2" marker-end="url(#a7)"/>
+        <rect x="218" y="123" width="190" height="66" rx="7" fill="#fff4e3" stroke="var(--seq)" stroke-width="2.5"/><text x="313" y="150" font-weight="700">32×32 signed multiply</text><text x="313" y="171" font-size="12">4 × DSP48E1 (25×18 tiles)</text>
+        <line x1="313" y1="189" x2="313" y2="226" stroke="#d23b3b" stroke-width="3" marker-end="url(#a7r)"/>
+        <rect x="218" y="229" width="190" height="60" rx="7" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="313" y="255" font-weight="700">72-bit adder</text><text x="313" y="275" font-size="12">CARRY4 chain</text>
+        <line x1="408" y1="259" x2="470" y2="259" stroke="#3b4b54" stroke-width="2" marker-end="url(#a7)"/>
+        <rect x="473" y="229" width="150" height="60" rx="7" fill="#fff" stroke="#3b4b54" stroke-width="2.5"/><text x="548" y="255" font-weight="700">accumulator_q</text><text x="548" y="275" font-size="12">72 b register</text>
+        <path d="M548,289 L548,318 L180,318 L180,259 L215,259" stroke="#3b4b54" stroke-width="2" fill="none" marker-end="url(#a7)"/>
+        <text x="325" y="336" font-size="12" fill="#53636d" text-anchor="start">feedback: acc += product, 8 times per output</text>
+        <line x1="313" y1="289" x2="313" y2="358" stroke="#d23b3b" stroke-width="3" marker-end="url(#a7r)"/>
+        <rect x="218" y="361" width="190" height="46" rx="7" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="313" y="389" font-weight="700">&gt;&gt;&gt;16 + saturate</text>
+        <line x1="408" y1="384" x2="470" y2="384" stroke="#d23b3b" stroke-width="3" marker-end="url(#a7r)"/>
+        <rect x="473" y="356" width="150" height="56" rx="7" fill="#fdf0f0" stroke="var(--crit)" stroke-width="2.5"/><text x="548" y="381" font-weight="700">result_o</text><text x="548" y="400" font-size="12">output register</text>
+        <text x="10" y="446" text-anchor="start" font-size="13.5" fill="#d23b3b" font-weight="700">Red = routed critical path, 19.453 ns: the last tap does multiply + add + shift + saturate in one cycle</text>
+      </g>
+    </svg>
+    <div>
+      <table class="t">
+        <tr><th>Property</th><th>SEQ</th></tr>
+        <tr><td>Multipliers</td><td>1 (32×32) = <b>4 DSP</b></td></tr>
+        <tr><td>Routed LUT / FF</td><td><b>366</b> / 157</td></tr>
+        <tr><td>F7 muxes</td><td>62 (tap select)</td></tr>
+        <tr><td>Work per output</td><td>T cycles (T = taps)</td></tr>
+        <tr><td>Board cycles / output</td><td>≈ 14.0 (14,352 / 1024)</td></tr>
+        <tr><td>Tap source</td><td>one ordered read per cycle; 1-cycle BRAM supported</td></tr>
+      </table>
+      <ul class="b" style="font-size:16.5px">
+        <li><b>Win:</b> smallest area, scales to 32 taps with the same hardware.</li>
+        <li><b>Cost:</b> slowest. Its single-cycle final step <b>sets the whole SoC's clock</b>.</li>
+      </ul>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"The sequential engine has one multiplier. It reads one coefficient and sample per cycle and accumulates into a 72-bit register. It is tiny: 366 LUTs and 4 DSP slices. But on the last tap it multiplies, adds, shifts and clamps in a single cycle. That red path is the slowest in the chip."</div>
+</section>
+
+<!-- ============ 8 PAR ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Engine 2 of 3 · Parallel</div><h2>PAR: 8 multipliers + balanced adder tree, 1-cycle result</h2></div><div class="pn">8</div>
+  <div class="body"><div class="cols c32">
+    <svg class="sv" viewBox="0 0 700 470">
+      <g font-size="13" text-anchor="middle">
+        <!-- 8 multipliers -->
+        <g fill="#e8f1fb" stroke="var(--par)" stroke-width="2">
+          <rect x="10" y="30" width="72" height="54" rx="6"/><rect x="96" y="30" width="72" height="54" rx="6"/><rect x="182" y="30" width="72" height="54" rx="6"/><rect x="268" y="30" width="72" height="54" rx="6"/>
+          <rect x="354" y="30" width="72" height="54" rx="6"/><rect x="440" y="30" width="72" height="54" rx="6"/><rect x="526" y="30" width="72" height="54" rx="6"/><rect x="612" y="30" width="72" height="54" rx="6"/>
+        </g>
+        <g><text x="46" y="55" font-weight="700">×</text><text x="46" y="74">h0·x0</text><text x="132" y="55" font-weight="700">×</text><text x="132" y="74">h1·x1</text><text x="218" y="55" font-weight="700">×</text><text x="218" y="74">h2·x2</text><text x="304" y="55" font-weight="700">×</text><text x="304" y="74">h3·x3</text><text x="390" y="55" font-weight="700">×</text><text x="390" y="74">h4·x4</text><text x="476" y="55" font-weight="700">×</text><text x="476" y="74">h5·x5</text><text x="562" y="55" font-weight="700">×</text><text x="562" y="74">h6·x6</text><text x="648" y="55" font-weight="700">×</text><text x="648" y="74">h7·x7</text></g>
+        <text x="350" y="20" fill="#53636d">8 lanes × 4 DSP = 32 DSP48E1 · 64-bit products, sign-extended to 72 b</text>
+        <!-- level 1 -->
+        <g stroke="#3b4b54" stroke-width="2" fill="none">
+          <path d="M46,84 L89,140 M132,84 L89,140"/><path d="M218,84 L261,140 M304,84 L261,140"/><path d="M390,84 L433,140 M476,84 L433,140"/><path d="M562,84 L605,140 M648,84 L605,140"/>
+        </g>
+        <g fill="#fff" stroke="#3b4b54" stroke-width="2"><circle cx="89" cy="155" r="17"/><circle cx="261" cy="155" r="17"/><circle cx="433" cy="155" r="17"/><circle cx="605" cy="155" r="17"/></g>
+        <g font-size="18" font-weight="700"><text x="89" y="161">+</text><text x="261" y="161">+</text><text x="433" y="161">+</text><text x="605" y="161">+</text></g>
+        <g stroke="#3b4b54" stroke-width="2" fill="none"><path d="M89,172 L175,225 M261,172 L175,225"/><path d="M433,172 L519,225 M605,172 L519,225"/></g>
+        <g fill="#fff" stroke="#3b4b54" stroke-width="2"><circle cx="175" cy="240" r="17"/><circle cx="519" cy="240" r="17"/></g>
+        <g font-size="18" font-weight="700"><text x="175" y="246">+</text><text x="519" y="246">+</text></g>
+        <g stroke="#3b4b54" stroke-width="2" fill="none"><path d="M175,257 L347,308 M519,257 L347,308"/></g>
+        <circle cx="347" cy="323" r="17" fill="#fff" stroke="#3b4b54" stroke-width="2"/><text x="347" y="329" font-size="18" font-weight="700">+</text>
+        <text x="660" y="160" fill="#53636d">level 1</text><text x="660" y="245" fill="#53636d">level 2</text><text x="660" y="328" fill="#53636d">level 3</text>
+        <line x1="347" y1="340" x2="347" y2="365" stroke="#3b4b54" stroke-width="2"/>
+        <rect x="250" y="365" width="194" height="40" rx="6" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="347" y="390" font-weight="700">&gt;&gt;&gt;16 + saturate</text>
+        <line x1="347" y1="405" x2="347" y2="420" stroke="#3b4b54" stroke-width="2"/>
+        <rect x="270" y="420" width="154" height="36" rx="6" fill="#fff" stroke="var(--par)" stroke-width="3"/><text x="347" y="443" font-weight="700">output register</text>
+        <text x="10" y="300" text-anchor="start" fill="#53636d">all combinational:</text><text x="10" y="318" text-anchor="start" fill="#53636d">no registers in the tree</text>
+      </g>
+    </svg>
+    <div>
+      <table class="t">
+        <tr><th>Property</th><th>PAR</th></tr>
+        <tr><td>Multipliers</td><td>8 = <b>32 DSP</b></td></tr>
+        <tr><td>Routed LUT / FF</td><td><b>1,048</b> / <b>35</b></td></tr>
+        <tr><td>Latency</td><td><b>1 cycle</b> (registered result)</td></tr>
+        <tr><td>Standalone throughput</td><td>1 output / cycle</td></tr>
+        <tr><td>Board cycles / output</td><td><b>≈ 5.0</b> (5,136 / 1024)</td></tr>
+        <tr><td>Inactive lanes</td><td>zero-padded (taps &lt; LANES)</td></tr>
+      </table>
+      <ul class="b" style="font-size:16.5px">
+        <li><b>Win:</b> fewest cycles. <b>Fastest in our SoC</b>.</li>
+        <li><b>Cost:</b> 8× the multipliers. A deep combinational tree (≈ 994 LUT of post-process and tree logic) limits its own clock.</li>
+      </ul>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"The parallel engine does all 8 multiplications at once and adds them in a 3-level balanced tree, all in one cycle. It is the fastest in cycles, but it uses 32 DSP slices. Notice it has only 35 flip-flops: all the depth is combinational logic."</div>
+</section>
+
+<!-- ============ 9 PIPE ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Engine 3 of 3 · Pipelined</div><h2>PIPE: the same tree, cut into registered stages</h2></div><div class="pn">9</div>
+  <div class="body"><div class="cols c32">
+    <svg class="sv" viewBox="0 0 700 470">
+      <g font-size="13" text-anchor="middle">
+        <g fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2">
+          <rect x="10" y="22" width="72" height="44" rx="6"/><rect x="96" y="22" width="72" height="44" rx="6"/><rect x="182" y="22" width="72" height="44" rx="6"/><rect x="268" y="22" width="72" height="44" rx="6"/>
+          <rect x="354" y="22" width="72" height="44" rx="6"/><rect x="440" y="22" width="72" height="44" rx="6"/><rect x="526" y="22" width="72" height="44" rx="6"/><rect x="612" y="22" width="72" height="44" rx="6"/>
+        </g>
+        <g font-weight="700"><text x="46" y="49">× 0</text><text x="132" y="49">× 1</text><text x="218" y="49">× 2</text><text x="304" y="49">× 3</text><text x="390" y="49">× 4</text><text x="476" y="49">× 5</text><text x="562" y="49">× 6</text><text x="648" y="49">× 7</text></g>
+        <!-- register bars -->
+        <g fill="#0f9a7e"><rect x="10" y="77" width="674" height="16" rx="3"/><rect x="10" y="165" width="674" height="16" rx="3"/><rect x="10" y="253" width="674" height="16" rx="3"/><rect x="10" y="341" width="674" height="16" rx="3"/><rect x="10" y="429" width="674" height="16" rx="3"/></g>
+        <g font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="start"><text x="16" y="89">REG S0 · products</text><text x="16" y="177">REG S1 · level 1</text><text x="16" y="265">REG S2 · level 2</text><text x="16" y="353">REG S3 · level 3</text><text x="16" y="441">REG out · shift + saturate</text></g>
+        <g stroke="#3b4b54" stroke-width="2" fill="none"><path d="M46,89 L89,125 M132,89 L89,125"/><path d="M218,89 L261,125 M304,89 L261,125"/><path d="M390,89 L433,125 M476,89 L433,125"/><path d="M562,89 L605,125 M648,89 L605,125"/>
+          <path d="M89,153 L89,168 M261,153 L261,168 M433,153 L433,168 M605,153 L605,168"/>
+          <path d="M89,177 L175,213 M261,177 L175,213 M433,177 L519,213 M605,177 L519,213"/><path d="M175,241 L175,256 M519,241 L519,256"/>
+          <path d="M175,265 L347,301 M519,265 L347,301"/><path d="M347,329 L347,344"/><path d="M347,353 L347,388"/><path d="M347,414 L347,432"/></g>
+        <g fill="#fff" stroke="#3b4b54" stroke-width="2"><circle cx="89" cy="139" r="14"/><circle cx="261" cy="139" r="14"/><circle cx="433" cy="139" r="14"/><circle cx="605" cy="139" r="14"/><circle cx="175" cy="227" r="14"/><circle cx="519" cy="227" r="14"/><circle cx="347" cy="315" r="14"/></g>
+        <g font-size="16" font-weight="700"><text x="89" y="145">+</text><text x="261" y="145">+</text><text x="433" y="145">+</text><text x="605" y="145">+</text><text x="175" y="233">+</text><text x="519" y="233">+</text><text x="347" y="321">+</text></g>
+        <rect x="262" y="388" width="170" height="26" rx="5" fill="#eef3f6" stroke="#3b4b54"/><text x="347" y="406" font-weight="700">&gt;&gt;&gt;16 + sat</text>
+        <text x="600" y="400" fill="#53636d" font-size="12">each stage: short path</text>
+      </g>
+    </svg>
+    <div>
+      <table class="t">
+        <tr><th>Property</th><th>PIPE</th></tr>
+        <tr><td>Multipliers</td><td>8 = <b>32 DSP</b></td></tr>
+        <tr><td>Routed LUT / FF</td><td><b>1,182</b> / <b>774</b></td></tr>
+        <tr><td>Latency (LANES=8)</td><td><span class="mono">$clog2(8)+1</span> = <b>4 cycles</b></td></tr>
+        <tr><td>Registered stages</td><td>5 (products, 3 tree levels, output)</td></tr>
+        <tr><td>Standalone throughput</td><td>1 output / cycle once full</td></tr>
+        <tr><td>Board cycles / output</td><td>≈ 9.0 (9,232 / 1024)</td></tr>
+      </table>
+      <ul class="b" style="font-size:16.5px">
+        <li><b>Win:</b> very short stage delay. The engine alone is estimated at <b>≈ 197 MHz</b> <span class="tag est">estimate</span>.</li>
+        <li><b>Cost:</b> 774 flip-flops and 4-cycle latency. Elastic ready/valid control.</li>
+      </ul>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"The pipelined engine does the same maths but puts a register after every tree level, like an assembly line. Each stage is short, so on its own it can clock much faster. The price is 774 flip-flops and a 4-cycle wait before the first result appears."</div>
+</section>
+
+<!-- ============ 10 COMPARE ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Side by side</div><h2>The area-versus-speed trade-off, in real routed numbers</h2></div><div class="pn">10</div>
+  <div class="body"><div class="cols c2">
+    <div>
+      <table class="t">
+        <tr><th></th><th class="n" style="color:var(--seq)">SEQ</th><th class="n" style="color:var(--par)">PAR</th><th class="n" style="color:var(--pipe)">PIPE</th></tr>
+        <tr><td>DSP48E1</td><td class="n">4</td><td class="n">32</td><td class="n">32</td></tr>
+        <tr><td>LUT</td><td class="n">366</td><td class="n">1,048</td><td class="n">1,182</td></tr>
+        <tr><td>FF</td><td class="n">157</td><td class="n">35</td><td class="n">774</td></tr>
+        <tr><td>Latency / output</td><td class="n">T cycles</td><td class="n">1</td><td class="n">4</td></tr>
+        <tr><td>Board cycles (1024)</td><td class="n">14,352</td><td class="n"><b>5,136</b></td><td class="n">9,232</td></tr>
+        <tr><td>Speed-up vs SEQ</td><td class="n">1.00×</td><td class="n"><b>2.79×</b></td><td class="n">1.55×</td></tr>
+        <tr><td>Best at</td><td class="n">area</td><td class="n">latency</td><td class="n">clock rate</td></tr>
+      </table>
+      <p class="big" style="margin-top:14px"><i>"Sequential trades speed for area, parallel trades area for speed, pipelined trades registers and latency for clock rate."</i></p>
+    </div>
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="14">
+        <text x="0" y="22" font-weight="700" font-size="16">DSP slices (of 90)</text>
+        <rect x="90" y="36" width="25" height="24" fill="var(--seq)"/><text x="80" y="54" text-anchor="end">SEQ</text><text x="122" y="54">4</text>
+        <rect x="90" y="68" width="200" height="24" fill="var(--par)"/><text x="80" y="86" text-anchor="end">PAR</text><text x="297" y="86">32</text>
+        <rect x="90" y="100" width="200" height="24" fill="var(--pipe)"/><text x="80" y="118" text-anchor="end">PIPE</text><text x="297" y="118">32</text>
+        <text x="0" y="172" font-weight="700" font-size="16">LUTs</text>
+        <rect x="90" y="186" width="137" height="24" fill="var(--seq)"/><text x="80" y="204" text-anchor="end">SEQ</text><text x="234" y="204">366</text>
+        <rect x="90" y="218" width="392" height="24" fill="var(--par)"/><text x="80" y="236" text-anchor="end">PAR</text><text x="489" y="236">1,048</text>
+        <rect x="90" y="250" width="442" height="24" fill="var(--pipe)"/><text x="80" y="268" text-anchor="end">PIPE</text><text x="489" y="290" text-anchor="end"></text><text x="440" y="268" fill="#fff" font-weight="700">1,182</text>
+        <text x="0" y="322" font-weight="700" font-size="16">Flip-flops</text>
+        <rect x="90" y="336" width="88" height="24" fill="var(--seq)"/><text x="80" y="354" text-anchor="end">SEQ</text><text x="185" y="354">157</text>
+        <rect x="90" y="368" width="20" height="24" fill="var(--par)"/><text x="80" y="386" text-anchor="end">PAR</text><text x="117" y="386">35</text>
+        <rect x="90" y="400" width="433" height="24" fill="var(--pipe)"/><text x="80" y="418" text-anchor="end">PIPE</text><text x="455" y="418" fill="#fff" font-weight="700">774</text>
+        <text x="0" y="458" fill="#53636d" font-size="12.5">Routed hierarchy report, impl_1, LANES=8. Bars to scale within each group.</text>
+      </g>
+    </svg>
+  </div></div>
+  <div class="say"><b>SAY</b>"Here is the trade-off in real numbers from the routed design. Parallel and pipelined each cost 32 DSP slices, while sequential uses 4. Pipelined holds 774 flip-flops, parallel almost none. The project measures this trade-off instead of assuming it."</div>
+</section>
+
+<!-- ============ 11 SHELL ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Hardware/software interface</div><h2>Accelerator shell: MMIO registers, protection and errors</h2></div><div class="pn">11</div>
+  <div class="body"><div class="cols c2">
+    <table class="t" style="font-size:15px">
+      <tr><th>Offset</th><th>Register</th><th>Meaning</th></tr>
+      <tr><td class="mono">0x00</td><td>CTRL</td><td>b0 START · b1 RESET (wins) · <b>b3:2 ARCH_SEL</b></td></tr>
+      <tr><td class="mono">0x04</td><td>STATUS</td><td>b0 BUSY · b1 DONE · b2 ERROR (sticky, W1C)</td></tr>
+      <tr><td class="mono">0x08</td><td>TAP_COUNT</td><td>1..32, validated</td></tr>
+      <tr><td class="mono">0x0c–14</td><td>COEFF/IN/OUT_PTR</td><td>pointers into fixed RAM windows</td></tr>
+      <tr><td class="mono">0x18</td><td>CYCLES_TOTAL</td><td>START → last result commit</td></tr>
+      <tr><td class="mono">0x1c</td><td>SAMPLE_COUNT</td><td>1..1024, validated at START</td></tr>
+      <tr><td class="mono">0x20</td><td>COMPUTE_CYCLES</td><td>first engine input → last output</td></tr>
+      <tr><td class="mono">0x3c</td><td>RESULT_COUNT</td><td>results committed this run</td></tr>
+    </table>
+    <div>
+      <svg viewBox="0 0 560 120" style="width:100%;height:120px">
+        <g font-size="14" text-anchor="middle">
+          <text x="0" y="16" text-anchor="start" font-weight="700">CTRL word (low bits)</text>
+          <g stroke="#3b4b54" stroke-width="1.5">
+            <rect x="0" y="28" width="90" height="46" fill="#eef3f6"/><rect x="90" y="28" width="180" height="46" fill="#e8f1fb"/><rect x="270" y="28" width="140" height="46" fill="#fdf0f0"/><rect x="410" y="28" width="140" height="46" fill="#e3f4ee"/>
+          </g>
+          <text x="45" y="56">…</text><text x="180" y="50" font-weight="700">ARCH_SEL [3:2]</text><text x="180" y="67" font-size="12">00 SEQ · 01 PAR · 10 PIPE</text><text x="340" y="56" font-weight="700">RESET [1]</text><text x="480" y="56" font-weight="700">START [0]</text>
+          <text x="180" y="96" font-size="12" fill="#b03030">11 → error, never silent garbage</text>
+        </g>
+      </svg>
+      <div class="card" style="margin-top:6px"><h3>Ownership interlock</h3>During a run the accelerator <b>owns</b> the sample and coefficient RAMs. A CPU write, even on the START edge, is <b>denied</b>: it sets a sticky debug event and corrupts nothing.</div>
+      <div class="card" style="margin-top:10px"><h3>Defined errors</h3>Reserved ARCH_SEL, bad tap count, unmapped or malformed access, or a write to read-only result RAM all return an <b>error response</b>.</div>
+      <div class="card" style="margin-top:10px"><h3>One job at a time</h3>The shell serialises <b>one block window at a time</b> through a shared history and result-commit path. <b>Remember this for slide 19.</b></div>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"Software drives the accelerator through these registers: write the control word to start, poll status, read the hardware cycle counters. While a job runs, the accelerator owns its memories, so the CPU cannot corrupt the data. Illegal requests return error codes instead of garbage."</div>
+</section>
+
+<!-- ============ 12 FIRMWARE ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Firmware</div><h2>The self-checking board program</h2></div><div class="pn">12</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 490">
+      <defs><marker id="a12" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#3b4b54"/></marker></defs>
+      <g font-size="15" text-anchor="middle">
+        <rect x="0" y="10" width="200" height="66" rx="9" fill="#e5f3e6" stroke="var(--cpu)" stroke-width="2"/><text x="100" y="38" font-weight="700">Reset / power-up</text><text x="100" y="60" font-size="13">write "NX32" → <tspan font-weight="700">LD0 on</tspan></text>
+        <line x1="200" y1="43" x2="235" y2="43" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="238" y="10" width="200" height="66" rx="9" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="338" y="38" font-weight="700">Read build reg</text><text x="338" y="60" font-size="13">LANES=8, CLK_MHZ=50</text>
+        <line x1="438" y1="43" x2="473" y2="43" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="476" y="10" width="230" height="66" rx="9" fill="#efe9fa" stroke="var(--mem)" stroke-width="2"/><text x="591" y="38" font-weight="700">Fill RAMs</text><text x="591" y="60" font-size="13">32 coeffs + 1024 LCG samples</text>
+        <line x1="706" y1="43" x2="741" y2="43" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <!-- loop box -->
+        <rect x="744" y="0" width="430" height="300" rx="12" fill="#fafcfd" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="959" y="24" font-weight="700" fill="var(--acc)">for ARCH in SEQ (00), PAR (01), PIPE (10)</text>
+        <rect x="769" y="38" width="380" height="44" rx="7" fill="#e8f1fb" stroke="var(--acc)"/><text x="959" y="66">CTRL ← ARCH_SEL | START</text>
+        <line x1="959" y1="82" x2="959" y2="98" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="769" y="100" width="380" height="44" rx="7" fill="#e8f1fb" stroke="var(--acc)"/><text x="959" y="128">poll STATUS until DONE (or ERROR)</text>
+        <line x1="959" y1="144" x2="959" y2="160" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="769" y="162" width="380" height="44" rx="7" fill="#e8f1fb" stroke="var(--acc)"/><text x="959" y="190">read CYCLES_TOTAL, COMPUTE, RESULT_COUNT</text>
+        <line x1="959" y1="206" x2="959" y2="222" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="769" y="224" width="380" height="58" rx="7" fill="#fff4e3" stroke="var(--seq)"/><text x="959" y="248">chk = rotl32(chk, 5) ⊕ y   over 1024 results</text><text x="959" y="270" font-size="13">PASS ⇔ DONE, no error, count = 1024, chk = 0xb2be7f16</text>
+        <path d="M959,300 L959,345 L700,345" stroke="#3b4b54" stroke-width="2" fill="none" marker-end="url(#a12)"/>
+        <rect x="430" y="315" width="268" height="66" rx="9" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2"/><text x="564" y="343" font-weight="700">All 3 PASS?</text><text x="564" y="365" font-size="13">yes → PASS signature → <tspan font-weight="700">LD2 on</tspan></text>
+        <line x1="430" y1="348" x2="395" y2="348" stroke="#3b4b54" stroke-width="2" marker-end="url(#a12)"/>
+        <rect x="120" y="315" width="272" height="66" rx="9" fill="#0e2a36" stroke="#0e2a36"/><text x="256" y="343" font-weight="700" fill="#62f0b8">UART report</text><text x="256" y="365" font-size="13" fill="#e8f2f5">NEXUS32 RESULT: PASS</text>
+        <path d="M256,381 L256,430 L60,430 L60,348 L117,348" stroke="#3b4b54" stroke-width="2" fill="none" marker-end="url(#a12)"/>
+        <text x="300" y="452" font-size="13" fill="#53636d">re-print about every 1.6 s → a terminal opened late still sees it (82 copies in our log)</text>
+        <text x="900" y="420" font-size="14" fill="#53636d" text-anchor="middle">Any fault → LD3 (trap, bus fault, accel error)</text>
+      </g>
+    </svg>
+  </div>
+  <div class="say"><b>SAY</b>"After reset the firmware lights LD0, loads the test data and runs every engine in turn. For each one it reads the hardware counters and builds a rolling checksum. Only if all three match the golden value does it light LD2 and print PASS. The chip grades itself."</div>
+</section>
+
+<!-- ============ 13 VERIFICATION ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Verification</div><h2>Evidence ladder: model → RTL → SoC → silicon</h2></div><div class="pn">13</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 490">
+      <g font-size="16">
+        <rect x="0"   y="400" width="1180" height="70" rx="8" fill="#e8f1fb" stroke="var(--par)"/>
+        <rect x="70"  y="315" width="1040" height="70" rx="8" fill="#e8f1fb" stroke="var(--par)"/>
+        <rect x="140" y="230" width="900"  height="70" rx="8" fill="#e8f1fb" stroke="var(--par)"/>
+        <rect x="210" y="145" width="760"  height="70" rx="8" fill="#e8f1fb" stroke="var(--par)"/>
+        <rect x="280" y="60"  width="620"  height="70" rx="8" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2.5"/>
+        <text x="20" y="430" font-weight="700">1 · Golden model</text><text x="20" y="455">Python <tspan font-family="Menlo" font-size="14">fir_q16.py</tspan> + unit tests; <tspan font-weight="700">1,034-vector regression, 0 mismatches</tspan> (all three engines)</text>
+        <text x="90" y="345" font-weight="700">2 · Three-way differential</text><text x="90" y="370">SEQ = PAR = PIPE = model: 78 / 79 / 79 / 78 cases at LANES 4 / 8 / 16 / 32</text>
+        <text x="160" y="260" font-weight="700">3 · Verification closure gate</text><text x="160" y="285">1024-sample timing, pipeline latency, block config: <tspan font-weight="700">PASS = 15, FAIL = 0</tspan>, plus hosted CI</text>
+        <text x="230" y="175" font-weight="700">4 · Whole-SoC testbench (our run)</text><text x="230" y="200">real firmware, UART decoded bit by bit, 3 × check=PASS at LANES 4, 8, 16, 32</text>
+        <text x="300" y="90" font-weight="700">5 · Silicon: Basys 3, 13 Nov 2026</text><text x="300" y="115"><tspan font-weight="700">82 / 82 PASS</tspan>, cycles and checksum identical to simulation</text>
+      </g>
+      <g font-size="12" font-weight="700">
+        <rect x="1060" y="412" width="96" height="20" rx="4" fill="#e1eafb"/><text x="1108" y="426" text-anchor="middle" fill="#21499a">REPO SIM</text>
+        <rect x="990" y="327" width="96" height="20" rx="4" fill="#e1eafb"/><text x="1038" y="341" text-anchor="middle" fill="#21499a">REPO SIM</text>
+        <rect x="920" y="242" width="96" height="20" rx="4" fill="#e1eafb"/><text x="968" y="256" text-anchor="middle" fill="#21499a">REPO SIM</text>
+        <rect x="860" y="157" width="96" height="20" rx="4" fill="#e1eafb"/><text x="908" y="171" text-anchor="middle" fill="#21499a">OUR SIM</text>
+        <rect x="790" y="72" width="96" height="20" rx="4" fill="#dcf2e1"/><text x="838" y="86" text-anchor="middle" fill="#1c6b31">MEASURED</text>
+      </g>
+      <text x="0" y="30" font-size="15" fill="#53636d">Each level checks the one below it. The oracle is the Python model, never the RTL. All levels re-run on 3 Dec 2026: make test PASS.</text>
+    </svg>
+  </div>
+  <div class="say"><b>SAY</b>"We verify bottom-up. The Python golden model defines the right answer. The repository's regression and three-way differential tests prove the engines match it. We ran the whole SoC with the real firmware in simulation, and finally the same design on silicon: 82 out of 82 reports PASS."</div>
+</section>
+
+<!-- ============ 14 FLOW ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">FPGA implementation</div><h2>Vivado flow we ran: RTL to a self-checking board</h2></div><div class="pn">14</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 300" style="height:300px">
+      <defs><marker id="a14" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4b54"/></marker></defs>
+      <g font-size="14" text-anchor="middle">
+        <g>
+          <rect x="0" y="40" width="150" height="150" rx="10" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="75" y="72" font-weight="700" font-size="16">RTL + XDC</text><text x="75" y="98">SystemVerilog</text><text x="75" y="118">basys3.xdc</text><text x="75" y="138">firmware .hex</text><text x="75" y="166" font-size="12" fill="#53636d">LANES=8, 50 MHz</text>
+          <rect x="170" y="40" width="150" height="150" rx="10" fill="#eef3f6" stroke="#3b4b54" stroke-width="2"/><text x="245" y="72" font-weight="700" font-size="16">Elaborate</text><text x="245" y="98">RTL schematic</text><text x="245" y="118">10 cells · 7 ports</text><text x="245" y="138">24 nets</text>
+          <rect x="340" y="40" width="150" height="150" rx="10" fill="#e8f1fb" stroke="var(--par)" stroke-width="2"/><text x="415" y="72" font-weight="700" font-size="16">Behav. sim</text><text x="415" y="98">xsim, ~2.96 ms</text><text x="415" y="118">3 × check=PASS</text><text x="415" y="138">waveform S2</text>
+          <rect x="510" y="40" width="150" height="150" rx="10" fill="#e8f1fb" stroke="var(--par)" stroke-width="2"/><text x="585" y="72" font-weight="700" font-size="16">Synthesis</text><text x="585" y="98">4,953 LUT</text><text x="585" y="118">3,612 FF · 68 DSP</text><text x="585" y="138">IMEM INIT ≠ 0 ✓</text>
+          <rect x="680" y="40" width="150" height="150" rx="10" fill="#e8f1fb" stroke="var(--par)" stroke-width="2"/><text x="755" y="72" font-weight="700" font-size="16">Implement</text><text x="755" y="98">opt · place · route</text><text x="755" y="118">4,695 LUT</text><text x="755" y="138">WNS +0.468 ns</text><text x="755" y="158">WHS +0.014 ns</text>
+          <rect x="850" y="40" width="150" height="150" rx="10" fill="#fff4e3" stroke="var(--seq)" stroke-width="2"/><text x="925" y="72" font-weight="700" font-size="16">Bitstream</text><text x="925" y="98">top_basys3.bit</text><text x="925" y="118">≈ 2 MB</text><text x="925" y="138">SHA-256 checked</text>
+          <rect x="1020" y="40" width="160" height="150" rx="10" fill="#e3f4ee" stroke="var(--pipe)" stroke-width="2.5"/><text x="1100" y="72" font-weight="700" font-size="16">Board</text><text x="1100" y="98">JTAG program</text><text x="1100" y="118">DONE high</text><text x="1100" y="138">UART PASS</text><text x="1100" y="158">XADC 33.3 °C</text>
+        </g>
+        <g stroke="#3b4b54" stroke-width="2"><line x1="150" y1="115" x2="168" y2="115" marker-end="url(#a14)"/><line x1="320" y1="115" x2="338" y2="115" marker-end="url(#a14)"/><line x1="490" y1="115" x2="508" y2="115" marker-end="url(#a14)"/><line x1="660" y1="115" x2="678" y2="115" marker-end="url(#a14)"/><line x1="830" y1="115" x2="848" y2="115" marker-end="url(#a14)"/><line x1="1000" y1="115" x2="1018" y2="115" marker-end="url(#a14)"/></g>
+        <text x="590" y="230" font-size="14" fill="#53636d">Vivado 2024.2 · part xc7a35tcpg236-1 · commit e17d20b · 13 Nov 2026</text>
+        <text x="590" y="256" font-size="14" fill="#53636d">DRC: 0 errors (163 warnings) · Methodology: 0 critical (82 warnings) · all advisory</text>
+      </g>
+    </svg>
+    <div class="cols c2" style="height:auto">
+      <div class="card"><b>Why LUTs drop 4,953 → 4,695:</b> implementation-time optimisation (constant propagation, LUT combining, remapping). FF, DSP and BRAM stay the same.</div>
+      <div class="card"><b>Golden rule:</b> the 13 Nov bitstream is final. Setup slack +0.468 ns and hold slack +0.014 ns are thin, so any change means re-closing timing.</div>
+    </div>
+  </div>
+  <div class="say"><b>SAY</b>"This is the flow we ran ourselves in Vivado: elaborate, simulate, synthesise, implement, write the bitstream, program the board. Every stage has a number we can show you live in the tool. Timing closed at 50 MHz with no errors."</div>
+</section>
+
+<!-- ============ 15 UTIL ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Resources</div><h2>Device utilization: DSP is the binding resource</h2></div><div class="pn">15</div>
+  <div class="body"><div class="cols c2">
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">Routed utilization, % of XC7A35T</text>
+        <g fill="#e9eef1"><rect x="110" y="44" width="400" height="34" rx="4"/><rect x="110" y="104" width="400" height="34" rx="4"/><rect x="110" y="164" width="400" height="34" rx="4"/><rect x="110" y="224" width="400" height="34" rx="4"/><rect x="110" y="284" width="400" height="34" rx="4"/><rect x="110" y="344" width="400" height="34" rx="4"/></g>
+        <text x="100" y="67" text-anchor="end">LUT</text><rect x="110" y="44" width="90" height="34" rx="4" fill="#5b8fb9"/><text x="208" y="67">4,695 / 20,800 · 22.6%</text>
+        <text x="100" y="127" text-anchor="end">FF</text><rect x="110" y="104" width="35" height="34" rx="4" fill="#5b8fb9"/><text x="153" y="127">3,614 / 41,600 · 8.7%</text>
+        <text x="100" y="187" text-anchor="end">BRAM</text><rect x="110" y="164" width="104" height="34" rx="4" fill="var(--mem)"/><text x="222" y="187">13 / 50 tiles · 26%</text>
+        <text x="100" y="247" text-anchor="end" font-weight="700">DSP</text><rect x="110" y="224" width="302" height="34" rx="4" fill="var(--crit)"/><text x="420" y="247" font-weight="700">68 / 90 · 75.6%</text>
+        <text x="100" y="307" text-anchor="end">IO</text><rect x="110" y="284" width="26" height="34" rx="4" fill="#5b8fb9"/><text x="144" y="307">7 / 106 · 6.6%</text>
+        <text x="100" y="367" text-anchor="end">MMCM</text><rect x="110" y="344" width="80" height="34" rx="4" fill="#5b8fb9"/><text x="198" y="367">1 / 5 · 20%</text>
+        <text x="0" y="420" font-size="13" fill="#53636d">BRAM: IMEM 4 + DMEM 4 + accelerator 5 = 13 tiles.</text>
+        <text x="0" y="440" font-size="13" fill="#53636d">LUTRAM 44 = PicoRV32 register file.</text>
+      </g>
+    </svg>
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">Where the 90 DSP48E1 slices go</text>
+        <rect x="0" y="40" width="199" height="60" fill="var(--par)"/><rect x="199" y="40" width="199" height="60" fill="var(--pipe)"/><rect x="398" y="40" width="25" height="60" fill="var(--seq)"/><rect x="423" y="40" width="137" height="60" fill="#e9eef1"/>
+        <text x="100" y="76" text-anchor="middle" fill="#fff" font-weight="700">PAR 32</text><text x="299" y="76" text-anchor="middle" fill="#fff" font-weight="700">PIPE 32</text><text x="410" y="122" text-anchor="middle" font-weight="700" fill="var(--seq)">SEQ 4</text><text x="491" y="76" text-anchor="middle">free 22</text>
+        <text x="0" y="170" font-weight="700" font-size="17">Why 4 DSPs per multiplier?</text>
+        <rect x="0" y="190" width="230" height="140" fill="#fff" stroke="#3b4b54"/>
+        <line x1="0" y1="260" x2="230" y2="260" stroke="#3b4b54" stroke-dasharray="4 3"/><line x1="115" y1="190" x2="115" y2="330" stroke="#3b4b54" stroke-dasharray="4 3"/>
+        <g text-anchor="middle" font-size="14"><text x="57" y="230">DSP</text><text x="172" y="230">DSP</text><text x="57" y="300">DSP</text><text x="172" y="300">DSP</text></g>
+        <text x="250" y="215">DSP48E1 multiplier = 25 × 18 signed</text>
+        <text x="250" y="245">32 × 32 signed → tiled 2 × 2</text>
+        <text x="250" y="275">+ partial-product adds</text>
+        <text x="250" y="305" font-weight="700">8 lanes × 4 = 32 per wide engine</text>
+        <text x="0" y="380" font-size="15">LANES = 16 would need 64 per wide engine (128 + 4 &gt; 90):</text>
+        <text x="0" y="404" font-size="15" font-weight="700">LANES = 8 is the largest that fits all three engines.</text>
+      </g>
+    </svg>
+  </div></div>
+  <div class="say"><b>SAY</b>"The design uses under a quarter of the logic but three-quarters of the DSP multipliers. A 32-by-32 multiply needs four DSP slices, so each 8-lane engine costs 32. That is why we built LANES=8: 16 lanes would not fit on this chip."</div>
+</section>
+
+<!-- ============ 16 HIERARCHY ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Resources</div><h2>Who uses what: routed hierarchy</h2></div><div class="pn">16</div>
+  <div class="body"><div class="cols c2">
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">LUTs by module</text>
+        <text x="130" y="58" text-anchor="end">PIPE engine</text><rect x="140" y="38" width="350" height="30" rx="3" fill="var(--pipe)"/><text x="482" y="59" text-anchor="end" fill="#fff" font-weight="700">1,182</text>
+        <text x="130" y="103" text-anchor="end">PAR engine</text><rect x="140" y="83" width="310" height="30" rx="3" fill="var(--par)"/><text x="458" y="104">1,048</text>
+        <text x="130" y="148" text-anchor="end">CPU</text><rect x="140" y="128" width="287" height="30" rx="3" fill="var(--cpu)"/><text x="435" y="149">968</text>
+        <text x="130" y="193" text-anchor="end">tap BRAM</text><rect x="140" y="173" width="171" height="30" rx="3" fill="var(--mem)"/><text x="319" y="194">579</text>
+        <text x="130" y="238" text-anchor="end">SEQ engine</text><rect x="140" y="218" width="108" height="30" rx="3" fill="var(--seq)"/><text x="256" y="239">366</text>
+        <text x="130" y="283" text-anchor="end">UART</text><rect x="140" y="263" width="7" height="30" rx="3" fill="var(--sw)"/><text x="155" y="284">23</text>
+        <text x="0" y="340" font-size="14" fill="#53636d">accel bus total 3,690 LUT · u_accel 3,569 · arch selector 2,591</text>
+        <text x="0" y="364" font-size="14" fill="#53636d">SoC total 4,694 of 4,695 at top level</text>
+      </g>
+    </svg>
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">Flip-flops by module</text>
+        <text x="130" y="58" text-anchor="end">PIPE engine</text><rect x="140" y="38" width="350" height="30" rx="3" fill="var(--pipe)"/><text x="482" y="59" text-anchor="end" fill="#fff" font-weight="700">774</text>
+        <text x="130" y="103" text-anchor="end">CPU</text><rect x="140" y="83" width="230" height="30" rx="3" fill="var(--cpu)"/><text x="378" y="104">509</text>
+        <text x="130" y="148" text-anchor="end">SEQ engine</text><rect x="140" y="128" width="71" height="30" rx="3" fill="var(--seq)"/><text x="219" y="149">157</text>
+        <text x="130" y="193" text-anchor="end">PAR engine</text><rect x="140" y="173" width="16" height="30" rx="3" fill="var(--par)"/><text x="164" y="194">35</text>
+        <text x="130" y="238" text-anchor="end">UART</text><rect x="140" y="218" width="11" height="30" rx="3" fill="var(--sw)"/><text x="159" y="239">24</text>
+        <text x="130" y="283" text-anchor="end">tap BRAM</text><rect x="140" y="263" width="3" height="30" rx="3" fill="var(--mem)"/><text x="151" y="284">5</text>
+        <text x="0" y="340" font-size="15"><tspan font-weight="700">Read it as architecture:</tspan></text>
+        <text x="0" y="366" font-size="15">PIPE = registers between tree levels (774 FF).</text>
+        <text x="0" y="390" font-size="15">PAR = pure combinational tree (35 FF).</text>
+        <text x="0" y="414" font-size="15">SEQ = one MAC plus control (157 FF).</text>
+      </g>
+    </svg>
+  </div></div>
+  <div class="say"><b>SAY</b>"The report reads like the architecture. The pipelined engine is the biggest consumer of flip-flops because of its stage registers. The parallel engine has almost none because its tree is combinational. The whole accelerator system is about 3,700 LUTs next to a 968-LUT CPU."</div>
+</section>
+
+<!-- ============ 17 TIMING ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Timing closure</div><h2>Timing met at 50 MHz, and we know exactly where the limit is</h2></div><div class="pn">17</div>
+  <div class="body">
+    <div class="kpis">
+      <div class="kpi"><div class="v" style="color:var(--pipe)">+0.468 ns</div><div class="l">WNS (setup) · TNS 0.000</div></div>
+      <div class="kpi"><div class="v" style="color:var(--pipe)">+0.014 ns</div><div class="l">WHS (hold) · THS 0.000</div></div>
+      <div class="kpi"><div class="v">0 / 0 / 0</div><div class="l">failing setup / hold / pulse-width</div></div>
+      <div class="kpi"><div class="v">14,439</div><div class="l">timed endpoints · WPWS 3.000 ns</div></div>
+    </div>
+    <svg viewBox="0 0 1180 250" style="width:100%;height:250px;margin-top:14px">
+      <g font-size="14">
+        <text x="0" y="20" font-weight="700" font-size="16">Critical path vs the 20 ns clock period</text>
+        <rect x="0" y="34" width="1100" height="16" rx="3" fill="#e9eef1"/><text x="1100" y="24" text-anchor="end" fill="#53636d">clock period = 20.000 ns</text>
+        <rect x="0" y="60" width="683" height="52" fill="#d9861a"/><rect x="683" y="60" width="386" height="52" fill="#5b8fb9"/><rect x="1069" y="60" width="26" height="52" fill="var(--pipe)"/>
+        <text x="341" y="91" text-anchor="middle" fill="#fff" font-weight="700">logic 12.427 ns (63.9%)</text>
+        <text x="876" y="91" text-anchor="middle" fill="#fff" font-weight="700">route 7.026 ns (36.1%)</text>
+        <text x="1082" y="132" text-anchor="middle" fill="var(--pipe)" font-weight="700">slack 0.468</text>
+        <text x="0" y="135">data path 19.453 ns · skew −0.028 ns · uncertainty 0.082 ns · slow process corner</text>
+        <text x="0" y="172" font-weight="700" font-size="16">30 logic levels on the path</text>
+        <g font-size="13" text-anchor="middle">
+          <rect x="0" y="184" width="540" height="40" fill="#f3c27a"/><text x="270" y="209" font-weight="700">CARRY4 × 18 (72-bit add, saturate compare)</text>
+          <rect x="540" y="184" width="60" height="40" fill="var(--seq)"/><text x="570" y="209" fill="#fff" font-weight="700">DSP×2</text>
+          <rect x="600" y="184" width="270" height="40" fill="#b9cfe0"/><text x="735" y="209" font-weight="700">LUT × 9 (2/3/4/6-input)</text>
+          <rect x="870" y="184" width="30" height="40" fill="#9aa7ae"/><text x="885" y="209" fill="#fff" font-weight="700">F7</text>
+        </g>
+        <text x="915" y="200" font-size="14">source <tspan font-family="Menlo" font-size="12.5">seq/tap_count_q_reg[1]</tspan></text>
+        <text x="915" y="222" font-size="14">dest. <tspan font-family="Menlo" font-size="12.5">seq/result_o_reg[15]</tspan></text>
+      </g>
+    </svg>
+    <div class="card" style="margin-top:0"><b>Diagnosis:</b> on the final tap, SEQ does the multiply through an <b>unregistered DSP cascade</b>, then the 72-bit carry chain, <span class="mono">&gt;&gt;&gt;16</span> and the saturation mux, all into <span class="mono">result_o</span> in one cycle. DRC advisories DPIP-1 (7) and DPOP-1 (52) say the same thing: the DSP input/output pipeline registers are unused. <b>Fix:</b> register the DSP (MREG/PREG) and give post-process its own stage, aiming at 100 MHz.</div>
+  </div>
+  <div class="say"><b>SAY</b>"Timing closes with 0.468 nanoseconds of setup slack and no failing paths. The critical path is 19.45 nanoseconds: the sequential engine's last multiply, add and clamp in one cycle, through 30 logic levels. We know the fix: add pipeline registers in that path."</div>
+</section>
+
+<!-- ============ 18 RESULTS ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Results · measured on silicon</div><h2>Board result: three engines, one answer, cycles = simulation</h2></div><div class="pn">18</div>
+  <div class="body"><div class="cols c2">
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">cycles_total for 1024 samples, 8 taps <tspan font-size="12" fill="#1c6b31">● MEASURED</tspan></text>
+        <text x="80" y="76" text-anchor="end" font-weight="700">SEQ</text><rect x="90" y="48" width="440" height="46" rx="5" fill="var(--seq)"/><text x="520" y="77" text-anchor="end" fill="#fff" font-weight="700">14,352 · 287.0 µs</text>
+        <text x="80" y="146" text-anchor="end" font-weight="700">PIPE</text><rect x="90" y="118" width="283" height="46" rx="5" fill="var(--pipe)"/><text x="381" y="147" font-weight="700">9,232 · 184.6 µs</text>
+        <text x="80" y="216" text-anchor="end" font-weight="700">PAR</text><rect x="90" y="188" width="157" height="46" rx="5" fill="var(--par)"/><text x="255" y="217" font-weight="700">5,136 · 102.7 µs</text>
+        <text x="0" y="280">Speed-up vs SEQ: <tspan font-weight="700">PAR 2.79×</tspan> · PIPE 1.55×</text>
+        <text x="0" y="306">compute_cycles = total − 20 → 14,332 / 5,116 / 9,212</text>
+        <text x="0" y="332">All three: result_count 1024 · status 0x00000002 (DONE)</text>
+        <text x="0" y="358">checksum <tspan font-family="Menlo">0xb2be7f16</tspan> = golden model</text>
+        <text x="0" y="398" font-weight="700">Simulation (LANES=8): 14,352 / 5,136 / 9,232</text>
+        <text x="0" y="422" font-weight="700" fill="#1c6b31">Board (LANES=8): 14,352 / 5,136 / 9,232 ✓ identical</text>
+      </g>
+    </svg>
+    <div>
+<pre class="uart">=== NEXUS-32 board demo (PicoRV32 + 3 FIR engines) ===
+build: LANES=8 CLK_MHZ=50 TAP_COUNT=8 SAMPLE_COUNT=1024
+       golden_checksum=0xb2be7f16
+arch=SEQ  check=<span class="ok">PASS</span> cycles_total=14352
+          compute_cycles=14332 result_count=1024
+          checksum=0xb2be7f16 status=0x00000002
+arch=PAR  check=<span class="ok">PASS</span> cycles_total=5136
+          compute_cycles=5116 result_count=1024
+          checksum=0xb2be7f16 status=0x00000002
+arch=PIPE check=<span class="ok">PASS</span> cycles_total=9232
+          compute_cycles=9212 result_count=1024
+          checksum=0xb2be7f16 status=0x00000002
+<span class="ok">NEXUS32 RESULT: PASS</span></pre>
+      <p style="font-size:14px;color:var(--muted);margin:8px 0 0">Real board UART log, 13 Nov 2026, 115200 8N1 (lines wrapped to fit). 82 reports in the log, all PASS, 0 FAIL.</p>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"This is the real text the board printed. All three engines pass with the same checksum as the Python model. The cycle counts, 14,352, 5,136 and 9,232, are exactly what simulation predicted. Silicon did exactly what the model said."</div>
+</section>
+
+<!-- ============ 19 WHY PIPE ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Insight</div><h2>Why is PIPE slower than PAR here? The shell, not the engine.</h2></div><div class="pn">19</div>
+  <div class="body">
+    <svg class="sv" viewBox="0 0 1180 330" style="height:330px">
+      <g font-size="14">
+        <!-- grid 0..20 cycles, 50px each from x=170 -->
+        <g stroke="#e3e9ec"><line x1="170" y1="20" x2="170" y2="300"/><line x1="420" y1="20" x2="420" y2="300"/><line x1="670" y1="20" x2="670" y2="300"/><line x1="920" y1="20" x2="920" y2="300"/><line x1="1170" y1="20" x2="1170" y2="300"/></g>
+        <g fill="#6a7880" font-size="12" text-anchor="middle"><text x="170" y="318">0</text><text x="420" y="318">5</text><text x="670" y="318">10</text><text x="920" y="318">15</text><text x="1160" y="318">20</text><text x="170" y="334" text-anchor="start">clock cycles →</text></g>
+        <text x="160" y="58" text-anchor="end" font-weight="700">PAR in SoC</text>
+        <g font-weight="700" text-anchor="middle" fill="#fff">
+          <rect x="170" y="35" width="248" height="38" rx="5" fill="var(--par)"/><text x="294" y="59">output 1 ≈ 5</text>
+          <rect x="420" y="35" width="248" height="38" rx="5" fill="var(--par)"/><text x="544" y="59">output 2 ≈ 5</text>
+          <rect x="670" y="35" width="248" height="38" rx="5" fill="var(--par)"/><text x="794" y="59">output 3 ≈ 5</text>
+          <rect x="920" y="35" width="248" height="38" rx="5" fill="var(--par)"/><text x="1044" y="59">output 4 ≈ 5</text>
+        </g>
+        <text x="160" y="128" text-anchor="end" font-weight="700">PIPE in SoC</text>
+        <g font-weight="700" text-anchor="middle" fill="#fff">
+          <rect x="170" y="105" width="448" height="38" rx="5" fill="var(--pipe)"/><text x="394" y="129">output 1 ≈ 9 (pays 4-cycle latency)</text>
+          <rect x="620" y="105" width="448" height="38" rx="5" fill="var(--pipe)"/><text x="844" y="129">output 2 ≈ 9</text>
+        </g>
+        <text x="160" y="198" text-anchor="end" font-weight="700">PIPE kept full</text>
+        <text x="160" y="214" text-anchor="end" font-size="12" fill="#53636d">engine testbench</text>
+        <rect x="170" y="175" width="198" height="38" rx="5" fill="#cfe9e2" stroke="var(--pipe)"/><text x="269" y="199" text-anchor="middle" font-weight="700">fill: 4 cycles</text>
+        <g fill="var(--pipe)"><rect x="370" y="175" width="48" height="38" rx="4"/><rect x="420" y="175" width="48" height="38" rx="4"/><rect x="470" y="175" width="48" height="38" rx="4"/><rect x="520" y="175" width="48" height="38" rx="4"/><rect x="570" y="175" width="48" height="38" rx="4"/><rect x="620" y="175" width="48" height="38" rx="4"/><rect x="670" y="175" width="48" height="38" rx="4"/><rect x="720" y="175" width="48" height="38" rx="4"/></g>
+        <text x="790" y="199" font-weight="700" fill="var(--pipe)">→ 1 output every cycle</text>
+        <text x="170" y="262" font-size="15">The shell keeps <tspan font-weight="700">one window in flight</tspan>, so each output waits for the one before it. Per output: PAR ≈ 5 cycles, PIPE ≈ 9.</text>
+        <text x="170" y="286" font-size="15">PIPE's strength (one result per cycle once full) is proven in its own testbench but <tspan font-weight="700">hidden by the serialised shell</tspan>.</text>
+      </g>
+    </svg>
+    <div class="card"><b>So the engine is fine and the bottleneck is system-level.</b> Lift the one-request limit (several windows in flight, ready/valid credits) and PIPE's throughput can show. That is our top next step. <span class="small" style="color:var(--muted)">Per-output figures = cycles_total / 1024 from the board. The bars are schematic, not a cycle-accurate trace.</span></div>
+  </div>
+  <div class="say"><b>SAY</b>"Pipelining is supposed to be faster, so why is it slower here? Because the shell sends one window and waits for its result. The pipeline never fills, and every output pays its 4-cycle latency. On its own, kept full, it gives one result per cycle. The bottleneck is the system, not the engine."</div>
+</section>
+
+<!-- ============ 20 LANES ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Scaling · simulation</div><h2>How each engine scales with filter length</h2></div><div class="pn">20</div>
+  <div class="body"><div class="cols c32">
+    <svg class="sv" viewBox="0 0 700 470">
+      <g font-size="14">
+        <g stroke="#e3e9ec"><line x1="90" y1="380" x2="680" y2="380"/><line x1="90" y1="297.5" x2="680" y2="297.5"/><line x1="90" y1="215" x2="680" y2="215"/><line x1="90" y1="132.5" x2="680" y2="132.5"/><line x1="90" y1="50" x2="680" y2="50"/></g>
+        <g fill="#6a7880" font-size="12" text-anchor="end"><text x="82" y="384">0</text><text x="82" y="301">10k</text><text x="82" y="219">20k</text><text x="82" y="136">30k</text><text x="82" y="54">40k</text></g>
+        <g fill="#6a7880" font-size="13" text-anchor="middle"><text x="140" y="404">4</text><text x="310" y="404">8</text><text x="480" y="404">16</text><text x="650" y="404">32</text><text x="395" y="430">taps = LANES (log₂ spacing)</text></g>
+        <text x="20" y="215" transform="rotate(-90 20 215)" text-anchor="middle" fill="#6a7880" font-size="13">cycles_total, 1024 samples</text>
+        <polyline points="140,295.5 310,261.6 480,193.9 650,58.4" fill="none" stroke="var(--seq)" stroke-width="4"/>
+        <polyline points="140,312.4 310,303.8 480,295.3 650,286.5" fill="none" stroke="var(--pipe)" stroke-width="4"/>
+        <polyline points="140,337.7 310,337.6 480,337.5 650,337.2" fill="none" stroke="var(--par)" stroke-width="4"/>
+        <g fill="#fff" stroke-width="3"><circle cx="140" cy="295.5" r="6" stroke="var(--seq)"/><circle cx="310" cy="261.6" r="6" stroke="var(--seq)"/><circle cx="480" cy="193.9" r="6" stroke="var(--seq)"/><circle cx="650" cy="58.4" r="6" stroke="var(--seq)"/>
+        <circle cx="140" cy="312.4" r="6" stroke="var(--pipe)"/><circle cx="310" cy="303.8" r="6" stroke="var(--pipe)"/><circle cx="480" cy="295.3" r="6" stroke="var(--pipe)"/><circle cx="650" cy="286.5" r="6" stroke="var(--pipe)"/>
+        <circle cx="140" cy="337.7" r="6" stroke="var(--par)"/><circle cx="310" cy="337.6" r="6" stroke="var(--par)"/><circle cx="480" cy="337.5" r="6" stroke="var(--par)"/><circle cx="650" cy="337.2" r="6" stroke="var(--par)"/></g>
+        <text x="560" y="62" font-weight="700" fill="var(--seq)" text-anchor="end">SEQ 38,976</text>
+        <text x="650" y="276" font-weight="700" fill="var(--pipe)" text-anchor="end">PIPE 11,328</text>
+        <text x="650" y="362" font-weight="700" fill="var(--par)" text-anchor="end">PAR 5,184</text>
+        <rect x="290" y="240" width="40" height="110" rx="6" fill="none" stroke="#13222b" stroke-dasharray="4 3"/><text x="310" y="234" text-anchor="middle" font-size="12" font-weight="700">our board build</text>
+      </g>
+    </svg>
+    <div>
+      <table class="t" style="font-size:15px">
+        <tr><th class="n">Taps</th><th class="n">SEQ</th><th class="n">PAR</th><th class="n">PIPE</th></tr>
+        <tr><td class="n">4</td><td class="n">10,248</td><td class="n">5,128</td><td class="n">8,200</td></tr>
+        <tr><td class="n"><b>8</b></td><td class="n"><b>14,352</b></td><td class="n"><b>5,136</b></td><td class="n"><b>9,232</b></td></tr>
+        <tr><td class="n">16</td><td class="n">22,560</td><td class="n">5,152</td><td class="n">10,272</td></tr>
+        <tr><td class="n">32</td><td class="n">38,976</td><td class="n">5,184</td><td class="n">11,328</td></tr>
+      </table>
+      <ul class="b" style="font-size:16.5px">
+        <li><b>SEQ</b> ≈ +1,024 cycles per extra tap: <b>O(T)</b> per output.</li>
+        <li><b>PAR</b> stays ≈ 5 cycles/output: <b>O(1)</b>.</li>
+        <li><b>PIPE</b> ≈ +1 cycle/output per tree level: <b>O(log T)</b> latency, exposed by the shell.</li>
+      </ul>
+      <p style="font-size:13.5px;color:var(--muted)"><span class="tag sim">simulation</span> all four re-run by us on 3 Dec 2026. Only LANES=8 fits the board.</p>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"In simulation we can sweep the filter length. The sequential engine grows linearly: each extra tap costs about a thousand cycles. The parallel engine stays flat. The pipelined engine grows only with the depth of its adder tree. That is the textbook trade-off, measured."</div>
+</section>
+
+<!-- ============ 21 FMAX ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">The twist · estimate</div><h2>If each engine ran at its own top clock, PIPE would win</h2></div><div class="pn">21</div>
+  <div class="body"><div class="cols c32">
+    <svg class="sv" viewBox="0 0 700 470">
+      <g font-size="14">
+        <text x="0" y="20" font-weight="700" font-size="16">Time for 1024 samples, 8 taps (µs)</text>
+        <text x="0" y="56" font-weight="700" fill="#53636d">All at the shared 50 MHz <tspan fill="#1c6b31">(measured)</tspan></text>
+        <text x="80" y="90" text-anchor="end">SEQ</text><rect x="90" y="70" width="560" height="28" rx="4" fill="var(--seq)"/><text x="640" y="90" text-anchor="end" fill="#fff" font-weight="700">287.0</text>
+        <text x="80" y="128" text-anchor="end">PAR</text><rect x="90" y="108" width="200" height="28" rx="4" fill="var(--par)"/><text x="298" y="128" font-weight="700">102.7</text>
+        <text x="80" y="166" text-anchor="end">PIPE</text><rect x="90" y="146" width="360" height="28" rx="4" fill="var(--pipe)"/><text x="458" y="166" font-weight="700">184.6</text>
+        <text x="0" y="230" font-weight="700" fill="#53636d">Each engine at its own Fmax <tspan fill="#8a5300">(OOC estimate)</tspan></text>
+        <text x="80" y="264" text-anchor="end">SEQ</text><rect x="90" y="244" width="404" height="28" rx="4" fill="var(--seq)" opacity=".85"/><text x="502" y="264" font-weight="700">≈ 207 · 69 MHz</text>
+        <text x="80" y="302" text-anchor="end">PAR</text><rect x="90" y="282" width="174" height="28" rx="4" fill="var(--par)" opacity=".85"/><text x="272" y="302" font-weight="700">≈ 89 · 58 MHz</text>
+        <text x="80" y="340" text-anchor="end">PIPE</text><rect x="90" y="320" width="91" height="28" rx="4" fill="var(--pipe)"/><text x="189" y="340" font-weight="700">≈ 47 · 197 MHz  ← winner</text>
+        <text x="0" y="392" font-size="13" fill="#53636d">time = cycles × path delay. Path delay (8 taps, out-of-context post-synthesis,</text>
+        <text x="0" y="410" font-size="13" fill="#53636d">engine alone, not routed): SEQ 14.422 ns · PAR 17.354 ns · PIPE 5.064 ns.</text>
+      </g>
+    </svg>
+    <div>
+      <div class="card"><h3>What it shows</h3>PAR wins on <b>cycle count</b>. PIPE wins on <b>cycle time</b>. Real throughput = <b>cycles × clock period</b>. Neither number alone tells you the winner.</div>
+      <div class="card" style="margin-top:10px"><h3>At other lengths</h3>With its own Fmax, PIPE wins at 4, 8 and 16 taps. At 32 taps PIPE's stage grows to 11.966 ns and PAR's cycle advantage wins back.</div>
+      <div class="card" style="margin-top:10px;border-color:#e8b86a;background:#fffaf0"><h3>Honesty</h3>These are <b>estimates</b> from out-of-context synthesis, without placement or routing. The real SoC runs all engines on one shared 50 MHz clock, set by the routed SEQ path (19.453 ns, which includes 7.0 ns of routing).</div>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"Here is the twist we show on the demo page. If each engine had its own clock, the pipelined engine's short stages would let it run near 197 megahertz and finish first. These are synthesis estimates, not routed, so we label them that way. The lesson: cycles alone don't pick the winner."</div>
+</section>
+
+<!-- ============ 22 POWER ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Power and temperature</div><h2>Estimate vs measurement: we label which is which</h2></div><div class="pn">22</div>
+  <div class="body"><div class="cols c2">
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">On-chip power <tspan fill="#8a5300" font-size="13">VIVADO ESTIMATE (vectorless, confidence Medium)</tspan></text>
+        <rect x="0" y="40" width="200" height="70" fill="#9aa7ae"/><rect x="200" y="40" width="290" height="70" fill="var(--crit)"/><rect x="490" y="40" width="44" height="70" fill="#5b8fb9"/>
+        <text x="100" y="72" text-anchor="middle" fill="#fff" font-weight="700">static</text><text x="100" y="94" text-anchor="middle" fill="#fff">73 mW</text>
+        <text x="345" y="72" text-anchor="middle" fill="#fff" font-weight="700">MMCM</text><text x="345" y="94" text-anchor="middle" fill="#fff">106 mW</text>
+        <text x="512" y="132" text-anchor="middle" font-size="13">≈16 mW</text><text x="512" y="150" text-anchor="middle" font-size="13">rest</text>
+        <text x="0" y="190" font-size="22" font-weight="800">Total 0.194 W</text>
+        <text x="0" y="218">Dynamic 0.122 W, of which <tspan font-weight="700">MMCM = 87%</tspan></text>
+        <text x="0" y="244">clocks 5 · signals 4 · logic 3 · BRAM 2 · DSP 1 · I/O 1 mW</text>
+        <text x="0" y="270">Vccint 0.026 A @ 1.0 V · Vccaux 0.071 A (MMCM rail)</text>
+        <text x="0" y="310" font-size="14" fill="#53636d">The MMCM's VCO runs at 1 GHz internally. The fabric at 50 MHz</text>
+        <text x="0" y="330" font-size="14" fill="#53636d">toggles little. Vectorless means default switching activity,</text>
+        <text x="0" y="350" font-size="14" fill="#53636d">so these numbers are not used to compare the engines.</text>
+      </g>
+    </svg>
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <text x="0" y="20" font-weight="700" font-size="17">Die temperature</text>
+        <!-- thermometer scale 20..40C mapped y 400..80 (16px/C) -->
+        <rect x="80" y="70" width="40" height="340" rx="20" fill="#f1f4f5" stroke="#9aa7ae"/>
+        <rect x="88" y="191.2" width="24" height="211" rx="12" fill="var(--crit)"/>
+        <circle cx="100" cy="420" r="30" fill="var(--crit)"/>
+        <g font-size="12" fill="#6a7880" text-anchor="end"><text x="72" y="404">20 °C</text><text x="72" y="324">25</text><text x="72" y="244">30</text><text x="72" y="164">35</text><text x="72" y="84">40</text></g>
+        <line x1="120" y1="191.2" x2="200" y2="191.2" stroke="var(--crit)" stroke-width="2"/>
+        <text x="210" y="190" font-size="30" font-weight="800" fill="var(--crit)">33.3 °C</text>
+        <text x="210" y="214" font-weight="700" fill="#1c6b31">MEASURED · XADC System Monitor</text>
+        <text x="210" y="234" font-size="13" fill="#53636d">live on the board, chart ≈ 32–34.5 °C</text>
+        <line x1="120" y1="308" x2="200" y2="308" stroke="#8a5300" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="210" y="310" font-size="22" font-weight="800" fill="#8a5300">26.0 °C</text>
+        <text x="210" y="332" font-weight="700" fill="#8a5300">ESTIMATE · Vivado junction</text>
+        <text x="210" y="352" font-size="13" fill="#53636d">assumes 25 °C ambient, θJA 5.0 °C/W</text>
+        <text x="0" y="465" font-size="14" fill="#53636d">Different kinds of number. A measured value a few degrees above the model is normal.</text>
+      </g>
+    </svg>
+  </div></div>
+  <div class="say"><b>SAY</b>"Vivado estimates 0.194 watts, and most of the dynamic part is the clock generator, not our logic. That is a model estimate. The 33.3 degrees comes from the chip's own sensor, a real measurement. We always say which kind of number we are quoting."</div>
+</section>
+
+<!-- ============ 23 BOARD ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Live demo</div><h2>Reading the board</h2></div><div class="pn">23</div>
+  <div class="body"><div class="cols c2">
+    <svg class="sv" viewBox="0 0 560 470">
+      <g font-size="15">
+        <rect x="0" y="10" width="560" height="300" rx="16" fill="#1f5a43" stroke="#123a2b" stroke-width="3"/>
+        <text x="24" y="44" fill="#d8efe4" font-weight="700" font-size="18">BASYS 3</text><text x="24" y="66" fill="#a9d6c3" font-size="13">Artix-7 XC7A35T</text>
+        <rect x="190" y="70" width="180" height="130" rx="6" fill="#20262a"/><text x="280" y="140" text-anchor="middle" fill="#9aa7ae" font-size="13">FPGA</text>
+        <circle cx="440" cy="60" r="10" fill="#57e389"/><text x="460" y="65" fill="#d8efe4" font-size="13">DONE</text>
+        <g>
+          <rect x="300" y="245" width="38" height="20" rx="3" fill="#2d3338"/><rect x="350" y="245" width="38" height="20" rx="3" fill="#2d3338"/><rect x="400" y="245" width="38" height="20" rx="3" fill="#2d3338"/><rect x="450" y="245" width="38" height="20" rx="3" fill="#2d3338"/>
+          <circle cx="469" cy="255" r="8" fill="#3fe36a"/><circle cx="419" cy="255" r="8" fill="#3a4a40"/><circle cx="369" cy="255" r="8" fill="#3fe36a"/><circle cx="319" cy="255" r="8" fill="#3a4a40"/>
+          <g fill="#d8efe4" font-size="13" text-anchor="middle"><text x="469" y="288">LD0</text><text x="419" y="288">LD1</text><text x="369" y="288">LD2</text><text x="319" y="288">LD3</text></g>
+        </g>
+        <circle cx="120" cy="230" r="16" fill="#cfd5d8" stroke="#0e2a36" stroke-width="2"/><text x="120" y="276" fill="#d8efe4" text-anchor="middle" font-size="13">BTNC = reset</text>
+        <rect x="24" y="96" width="56" height="30" rx="4" fill="#9aa7ae"/><text x="52" y="146" text-anchor="middle" fill="#d8efe4" font-size="12">PROG/UART</text>
+        <text x="0" y="350" font-weight="700">LD3 ○ off · LD2 ● on · LD1 ○ off · LD0 ● on</text>
+        <text x="0" y="380" font-size="14" fill="#53636d">(on the board LD0 is the rightmost LED)</text>
+        <text x="0" y="412" font-size="14" fill="#53636d">7-segment shows "8.8.8.8.": normal, the design does not drive it.</text>
+      </g>
+    </svg>
+    <div>
+      <table class="t">
+        <tr><th>LED</th><th>Meaning</th><th>Expect</th></tr>
+        <tr><td>LD0</td><td>firmware booted ("NX32" signature)</td><td><b>ON</b></td></tr>
+        <tr><td>LD1</td><td>accelerator busy</td><td>off (brief blips)</td></tr>
+        <tr><td>LD2</td><td>accelerator DONE or firmware PASS</td><td><b>ON</b></td></tr>
+        <tr><td>LD3</td><td>trap, bus fault or accelerator error</td><td><b>OFF</b></td></tr>
+      </table>
+      <div class="card" style="margin-top:12px"><h3>Demo steps</h3>
+        <ol style="margin:4px 0;padding-left:20px;font-size:16px;line-height:1.5">
+          <li>Point at DONE, LD0, LD2, and LD3 off.</li>
+          <li>Press <b>BTNC</b>: CPU reset → fresh run.</li>
+          <li>UART at 115200 8N1 (PuTTY <i>or</i> the demo page's Connect, never both).</li>
+          <li>Read the three <span class="mono">check=PASS</span> lines and the final PASS.</li>
+          <li>Hardware Manager → System Monitor: ≈ 33 °C.</li>
+        </ol></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:8px"><b>LD2 alone is not proof</b> (it also lights on plain DONE). The UART PASS line with the matching checksum is.</p>
+    </div>
+  </div></div>
+  <div class="say"><b>SAY</b>"LD0 means our RISC-V CPU booted. LD2 means the accelerator finished and the firmware verified it. LD3, the error light, is off. I'll press the centre button to reset the CPU, and you'll see the chip print its own PASS report again."</div>
+</section>
+
+<!-- ============ 24 LIMITS ============ -->
+<section class="slide">
+  <div class="hd"><div class="kick">Honest limits</div><h2>What is not proven yet, and what we do next</h2></div><div class="pn">24</div>
+  <div class="body">
+    <table class="t" style="font-size:16.5px">
+      <tr><th style="width:44%">Limit today</th><th>Next step</th></tr>
+      <tr><td>SEQ's single-cycle MAC + shift + saturate caps the SoC at <b>50 MHz</b></td><td>Register the DSP cascade (MREG/PREG), split post-process into its own stage, retime the 72-bit add → <b>target 100 MHz</b></td></tr>
+      <tr><td>Shell is single-job, single-window: <b>PIPE throughput hidden</b></td><td>Several windows in flight with credit-based ready/valid, so PAR/PIPE move towards 1 output per cycle (not yet measured)</td></tr>
+      <tr><td>DSP is the binding resource (75.6%)</td><td>Share or time-multiplex DSPs between engines to allow LANES ≥ 16</td></tr>
+      <tr><td>Input is a generated test pattern; this build has <b>no DMA</b></td><td>DMA / streaming input (planned subsystem), for example from an ADC Pmod</td></tr>
+      <tr><td>Power is a vectorless <b>estimate</b>; one board, one build</td><td>SAIF activity-annotated power; more builds and boards</td></tr>
+      <tr><td>The CPU is open-source PicoRV32, integrated not designed by us; we used an AI assistant for guidance</td><td>We ran every step ourselves and can explain every number</td></tr>
+    </table>
+    <p class="big" style="margin-top:16px">Not claimed: LANES = 16 / 32 on hardware · 100 MHz · the 197 MHz standalone figure as routed fact · real-signal filtering.</p>
+  </div>
+  <div class="say"><b>SAY</b>"We want to be clear about the limits. The clock is capped by the sequential engine, the shell hides the pipeline's throughput, and the input is a test pattern. Each limit has a concrete next step, and the timing report already tells us where to start."</div>
+</section>
+
+<!-- ============ 25 CLOSE ============ -->
+<section class="slide" style="background:linear-gradient(135deg,#0e2a36 0%,#123d4e 70%,#0f9a7e 160%);color:#eaf4f7">
+  <div style="position:absolute;left:70px;top:60px;right:70px">
+    <div class="kick" style="color:#7fd6c2">Takeaways</div>
+    <div style="font-size:46px;font-weight:800;letter-spacing:-1px;margin-top:8px;line-height:1.15">Simulation said X.<br>Silicon did exactly X.</div>
+    <ul style="font-size:23px;line-height:1.55;margin-top:26px;padding-left:28px">
+      <li><b>One bit-exact contract</b> (Q16.16, 72-bit accumulate, one shift, one clamp) across three architectures and a Python model.</li>
+      <li><b>Runtime-selectable engines</b> behind one MMIO shell: same data, same memory, same CPU.</li>
+      <li><b>Real trade-off, measured:</b> PAR 5,136 cycles at 32 DSP · PIPE 774 FF for short stages · SEQ 4 DSP but the critical path.</li>
+      <li><b>On silicon:</b> 82/82 PASS, 50 MHz with WNS +0.468 ns, 68/90 DSP, 33.3 °C measured.</li>
+    </ul>
+  </div>
+  <div style="position:absolute;left:70px;bottom:56px;font-size:30px;font-weight:800;color:#62f0b8">Thank you. Questions?</div>
+  <div style="position:absolute;right:70px;bottom:60px;font-size:16px;color:#b9d3dc;text-align:right">P. Aneesh · Sai Manish · Chakshu Varma<br>github.com/Aneeshparveda/NEXUS-32</div>
+</section>
+
+</body></html>

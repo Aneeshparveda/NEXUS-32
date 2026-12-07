@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEXUS-32 Industry Review Kit</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--accent:#0b5fa5}
+.q{font-weight:700;margin-top:8px;break-after:avoid;color:#0d2b33}
+.a{margin:2px 0 6px 0}
+.simple{color:#1c6b31;font-size:9.6pt}
+table.flow{break-inside:auto}
+table.flow tr{break-inside:avoid}
+.qa{break-inside:avoid;border-bottom:1px dashed #d6dee2;padding-bottom:4px}
+.num{font-size:8pt;color:#6b7a83;margin-right:4px}
+td.ok{color:#1c6b31;font-weight:700}
+td.gap{color:#8a5300;font-weight:700}
+</style></head><body>
+
+<div class="cover">
+<h1>NEXUS-32: industry review kit</h1>
+<div class="sub">Mini Project-II external · 3 Dec 2026, 9:40 AM · Aneesh, Chakshu, Manish<br>
+Read sections 1, 2 and 6 first (20 minutes). Use the rest when a question comes.</div>
+</div>
+
+<div class="warn"><b>Three rules for today.</b> (1) <b>Do not touch the RTL or rebuild anything.</b> The 13 Nov bitstream is the proven one. (2) <b>Every number you say must be on these pages.</b> If you are not sure, say "I'd rather check than guess". (3) Say <b>measured</b>, <b>simulated</b> or <b>estimated</b> for every number. Industry people respect that more than big claims.</div>
+
+<h2>1. The 60-second pitch (say it word for word)</h2>
+<div class="say"><b class="who">Aneesh:</b> "Every team building signal-processing hardware faces the same question: for a multiply-accumulate workload, do you build one multiplier, many in parallel, or a pipeline, and what does each really cost? NEXUS-32 answers that on real silicon. It's a RISC-V SoC with three FIR filter engines, sequential, parallel and pipelined, behind one memory-mapped interface, and software picks the engine at run time. All three follow one bit-exact fixed-point contract, so a Python golden model is the oracle and any mismatch is a real bug. On an Artix-7 we closed timing at 50 MHz with 0.468 ns of slack, using 68 of 90 DSP slices. On the board, the chip checked itself: PASS in 82 of 82 reports, with cycle counts identical to RTL simulation. And the whole verification regression runs with one command, which I can show you live."</div>
+<p class="small">If they only give you 20 seconds: "Three ways to build the same filter hardware, one exact maths rule, measured on real silicon: the board matched simulation cycle for cycle."</p>
+
+<h2>2. The 7-minute demo (two laptops)</h2>
+<p><b>Windows laptop (Chakshu):</b> board + Vivado. <b>Mac (Aneesh):</b> deck PDF, demo page, live regression in Terminal.</p>
+<table class="flow">
+<tr><th style="width:11%">Time</th><th style="width:13%">Who</th><th style="width:30%">Show</th><th>Say (short)</th></tr>
+<tr><td>0:00</td><td>Aneesh</td><td>Deck slide 1</td><td>The 60-second pitch above.</td></tr>
+<tr><td>1:00</td><td>Aneesh</td><td>Deck slides 5, then 7, 8, 9 (10 s each)</td><td>"One CPU, one shell, three engines. One MAC; eight MACs and an adder tree; the same tree cut into pipeline stages."</td></tr>
+<tr><td>2:15</td><td>Chakshu</td><td>Board LEDs → press BTNC → PuTTY</td><td>"LD0 booted, LD2 verified, LD3 error off. The chip prints its own report: three check=PASS lines, checksum 0xb2be7f16, cycles 14,352 / 5,136 / 9,232, identical to simulation."</td></tr>
+<tr><td>3:15</td><td>Chakshu</td><td>Vivado: Timing Summary → Utilization (hierarchy) → Device view</td><td>"Met at 50 MHz, WNS +0.468 ns, 0 failing endpoints. 68 of 90 DSPs: 32 + 32 + 4. Here's where each engine landed on the die."</td></tr>
+<tr><td>4:15</td><td>Aneesh</td><td>Mac Terminal: live regression (section 5)</td><td>"Same design, verified in simulation: golden model, three-way differential, closure gates. Every line ends in PASS."</td></tr>
+<tr><td>5:15</td><td>Aneesh</td><td>Deck slide 19, then demo page Act 2 "Own Fmax"</td><td>"The interesting result: pipelining lost to parallel in our SoC. The shell keeps one window in flight, so the pipeline never fills. At each engine's own clock, PIPE would win. That's an estimate, and the fix is a system change, not an engine change."</td></tr>
+<tr><td>6:15</td><td>Aneesh</td><td>Deck slide 17, then 24</td><td>"We know exactly where the 50 MHz limit comes from: SEQ's last multiply-add-clamp in one cycle, 30 logic levels. Next: pipeline that path for 100 MHz, let the shell keep several windows in flight, AXI wrapper and DMA."</td></tr>
+<tr><td>7:00</td><td>all</td><td>—</td><td>"Happy to go deeper on any block." Then answer questions (section 6).</td></tr>
+</table>
+
+<h2>3. What industry reviewers look for, and our evidence</h2>
+<table>
+<tr><th style="width:24%">They check</th><th>Our evidence</th><th style="width:14%">Type</th></tr>
+<tr><td>Correctness</td><td>Python golden model; 1,034-vector regression, 0 mismatches; 3-way differential (78/79/79/78 cases); closure gate 15 PASS; board self-check 82/82 PASS</td><td>sim + silicon</td></tr>
+<tr><td>Performance</td><td>14,352 / 5,136 / 9,232 cycles per 1024 samples = 287.0 / 102.7 / 184.6 µs at 50 MHz; PAR 2.79× SEQ</td><td>measured</td></tr>
+<tr><td>Area</td><td>4,695 LUT (22.6%), 3,614 FF, 68/90 DSP, 13 BRAM; per engine in section 4</td><td>routed report</td></tr>
+<tr><td>Power</td><td>0.194 W total, MMCM 87% of dynamic. Die 33.3 °C</td><td>estimate / measured</td></tr>
+<tr><td>Timing closure</td><td>WNS +0.468 ns, WHS +0.014 ns at 50 MHz; critical path diagnosed with a concrete fix</td><td>routed report</td></tr>
+<tr><td>Silicon correlation</td><td>Board cycle counts = RTL simulation, cycle for cycle</td><td>measured</td></tr>
+<tr><td>Reproducibility</td><td>Git repo (MIT licence); pinned PicoRV32 commit <span class="mono">ef203c2</span>; Dockerfile toolchain; GitHub Actions CI on every push; bitstream SHA-256 recorded; evidence manifest</td><td>repo</td></tr>
+<tr><td>Code quality</td><td>Verilator <span class="mono">--Wall</span> lint gated by a reviewed baseline; parameter guards; defined error responses; ownership interlock</td><td>repo</td></tr>
+</table>
+
+<h2>4. PPA at a glance (performance, power, area)</h2>
+<table>
+<tr><th>LANES = 8, 1024 samples, 8 taps</th><th class="n">SEQ</th><th class="n">PAR</th><th class="n">PIPE</th></tr>
+<tr><td>DSP48E1 / LUT / FF (routed)</td><td class="n">4 / 366 / 157</td><td class="n">32 / 1,048 / 35</td><td class="n">32 / 1,182 / 774</td></tr>
+<tr><td>Latency per window</td><td class="n">T cycles</td><td class="n">1 cycle</td><td class="n">4 cycles</td></tr>
+<tr><td>Standalone throughput (initiation interval)</td><td class="n">1 per T cycles</td><td class="n">1 per cycle</td><td class="n">1 per cycle when full</td></tr>
+<tr><td>Cycles in the SoC (board)</td><td class="n">14,352</td><td class="n"><b>5,136</b></td><td class="n">9,232</td></tr>
+<tr><td>Cycles per output in the SoC</td><td class="n">≈ T + 6 = 14</td><td class="n">≈ 5</td><td class="n">≈ log₂T + 6 = 9</td></tr>
+<tr><td>Time at 50 MHz</td><td class="n">287.0 µs</td><td class="n">102.7 µs</td><td class="n">184.6 µs</td></tr>
+<tr><td>Engine alone, data-path delay <span class="tag t-est">estimate</span></td><td class="n">14.422 ns</td><td class="n">17.354 ns</td><td class="n">5.064 ns (≈ 197 MHz)</td></tr>
+<tr><td>Power</td><td colspan="3" class="n">not compared per engine (vectorless estimate only)</td></tr>
+</table>
+<p class="small">CPU alone (no multiplier, plain C, simulation): 13,289,345 cycles at 8 taps, so PAR is ≈ 2,587× faster. Engine-alone delays are out-of-context post-synthesis estimates, not routed.</p>
+
+<h2>5. Live regression on the Mac</h2>
+<p>Industry reviewers trust a design they can watch being verified. Open Terminal on the Mac and run:</p>
+<pre>bash scripts/live_regression.sh</pre>
+<p>It takes <b>about 30 seconds</b> and prints three groups of PASS lines. Say this while it runs:</p>
+<div class="say"><b class="who">Aneesh:</b> "First, the Python golden model against all three engines: 1,034 vectors, zero mismatches. Second, a three-way differential test: sequential equals parallel equals pipelined equals the model, at 4, 8, 16 and 32 lanes. Third, the whole SoC: real RISC-V firmware running on the simulated CPU. Look at the cycle counts, 14,352, 5,136 and 9,232: exactly what the board printed."</div>
+<p><b>Re-run tonight on this Mac (3 Dec, 01:30):</b> the full regression <span class="mono">make test</span> passed in 2 min 20 s (exit 0, 109 PASS lines, closure gate <b>PASS = 15, FAIL = 0</b>), and the board-demo firmware passed at <b>all four lane counts</b> (4, 8, 16, 32). If anyone asks for the full run: <span class="mono">bash live_regression.sh --full</span> (about 2.5 minutes).</p>
+<pre>== 1. Python golden model vs SEQ, PAR and PIPE (1,034 vectors) ==
+PASS: golden regression lanes=32 directed_cases=10 random_cases=1024
+      legal_vectors=1034 invalid_cases=3 engines=sequential,parallel,pipelined mismatches=0
+== 2. Three-way differential test: SEQ = PAR = PIPE = model, LANES 4, 8, 16, 32 ==
+PASS: NEXUS-32 3-way differential FIR verification (LANES=4, 78 cases checked)
+PASS: NEXUS-32 3-way differential FIR verification (LANES=8, 79 cases checked)
+PASS: NEXUS-32 3-way differential FIR verification (LANES=16, 79 cases checked)
+PASS: NEXUS-32 3-way differential FIR verification (LANES=32, 78 cases checked)
+== 3. Whole SoC: real RISC-V firmware on the simulated CPU, LANES = 8 ==
+build: LANES=8 CLK_MHZ=100 TAP_COUNT=8 SAMPLE_COUNT=1024 golden_checksum=0xb2be7f16
+arch=SEQ   check=PASS cycles_total=14352 compute_cycles=14332 result_count=1024
+arch=PAR   check=PASS cycles_total=5136  compute_cycles=5116  result_count=1024
+arch=PIPE  check=PASS cycles_total=9232  compute_cycles=9212  result_count=1024
+NEXUS32 RESULT: PASS</pre>
+<p class="small">The simulation says CLK_MHZ=100 because the testbench uses a fixed 100 MHz clock model; the board runs at 50 MHz. Cycle counts do not depend on the clock, so they match exactly. If the Terminal demo fails for any reason, show this page instead.</p>
+
+<h2>6. Hard questions industry people ask (with answers)</h2>
+<p class="small">Each answer: the line to say, then <span class="simple">the simple meaning for you</span>. Owners: <b>A</b> = Aneesh, <b>C</b> = Chakshu, <b>M</b> = Manish.</p>
+
+<h3>6.1 The project and your role</h3>
+<div class="qa"><div class="q"><span class="num">1</span>What did you build and what did you reuse? (A)</div><div class="a">"We reused the open-source PicoRV32 CPU at a pinned commit, and the vendor tools. The three engines, the accelerator shell, the SoC integration, firmware, golden model, testbenches and CI are in our repository. We used AI tools for guidance, and we ran and checked every step ourselves."</div></div>
+<div class="qa"><div class="q"><span class="num">2</span>Why should anyone care? It's just an FIR filter. (A)</div><div class="a">"The FIR is the vehicle. The real question is the micro-architecture trade-off for any MAC-heavy block, which is the same question for audio, radio, biomedical filters and edge-AI MAC arrays. We answer it with like-for-like numbers on one chip, and with bit-exact verification."</div></div>
+<div class="qa"><div class="q"><span class="num">3</span>How is this different from the Xilinx FIR Compiler IP? (A)</div><div class="a">"FIR Compiler gives one highly optimised architecture as a black box, and it is faster than ours. We don't compete on speed. Ours is an open exploration platform: three architectures, one contract, switchable at run time, and verified against an independent model."</div></div>
+
+<h3>6.2 Architecture</h3>
+<div class="qa"><div class="q"><span class="num">4</span>Why PicoRV32 and not VexRiscv or Ibex? (A)</div><div class="a">"We needed a small, proven controller with a simple memory interface, not CPU performance. PicoRV32 uses 968 LUTs here and is easy to integrate. We configured it as plain RV32I: no multiplier, no interrupts, but with cycle counters and traps on illegal instructions and misaligned accesses."</div></div>
+<div class="qa"><div class="q"><span class="num">5</span>Why disable the multiply instruction? (A)</div><div class="a">"It keeps the CPU small and makes the accelerator's value obvious. In simulation, plain C on this CPU needs 13.3 million cycles for the 8-tap block; the parallel engine needs 5,136."</div></div>
+<div class="qa"><div class="q"><span class="num">6</span>Why a custom bus and not AXI? (A)</div><div class="a">"For a student SoC, a simple memory-mapped interface with registered one-cycle responses was faster to build and to verify completely, including error responses. An AXI4-Lite control port and AXI-Stream data path are the first productisation step."</div><div class="simple">AXI = the standard ARM on-chip bus used in industry.</div></div>
+<div class="qa"><div class="q"><span class="num">7</span>Interrupts or polling? (A)</div><div class="a">"Polling STATUS. Interrupts are disabled in this PicoRV32 build. A done-interrupt is easy to add and would free the CPU while a job runs."</div></div>
+<div class="qa"><div class="q"><span class="num">8</span>Is there DMA? (A)</div><div class="a">"Not in this build. The CPU loads the RAMs through memory-mapped writes. DMA and streaming input are the planned next subsystem; the demo page's diagram shows it as planned."</div></div>
+<div class="qa"><div class="q"><span class="num">9</span>What stops the CPU corrupting data during a job? (A)</div><div class="a">"An ownership interlock. While a job runs, the accelerator owns the sample and coefficient RAMs. A CPU write, even on the START edge, is refused and flagged, and nothing is corrupted. Illegal requests, like the reserved engine code, return defined errors."</div></div>
+
+<h3>6.3 Arithmetic and DSP</h3>
+<div class="qa"><div class="q"><span class="num">10</span>Why Q16.16 fixed point and not floating point? (A)</div><div class="a">"Integer multipliers map straight onto DSP slices, and fixed point is exact and deterministic. That is what lets us demand bit-exact agreement between three architectures and the model. Floating point would cost far more logic and makes results depend on operation order."</div><div class="simple">Q16.16 = 16 bits whole number, 16 bits fraction. 1.0 is stored as 65536.</div></div>
+<div class="qa"><div class="q"><span class="num">11</span>Why a 72-bit accumulator? (A)</div><div class="a">"Each product is 64 bits; summing up to 32 of them adds at most 5 bits, so 69 bits are needed. 72 can never overflow. With no rounding in the middle, a serial sum, an adder tree and a pipelined tree must give identical bits."</div></div>
+<div class="qa"><div class="q"><span class="num">12</span>Why doesn't the accumulation happen inside the DSP slice? (A/M)</div><div class="a">"The DSP48E1's internal adder is 48 bits wide, and we need 72. So the wide additions run in fabric carry chains. That is exactly why 18 CARRY4 elements sit on our critical path."</div><div class="simple">This is a strong answer. It shows you understand the hardware, not just the code.</div></div>
+<div class="qa"><div class="q"><span class="num">13</span>Why does a 32×32 multiply use 4 DSPs? (M)</div><div class="a">"A DSP48E1 multiplies 25 × 18 bits. A 32 × 32 product is split into partial products across four slices. Eight lanes × 4 = 32 per wide engine."</div></div>
+<div class="qa"><div class="q"><span class="num">14</span>How would you cut DSP usage? (A)</div><div class="a">"Narrower precision is the biggest lever: if the data fits 18 × 25, each MAC needs one DSP instead of four. Otherwise: share DSPs between engines or time-multiplex lanes. The right choice depends on the accuracy the application needs."</div></div>
+<div class="qa"><div class="q"><span class="num">15</span>Which rounding do you use? (A)</div><div class="a">"One arithmetic shift right by 16, which is a floor. It biases the result by half an LSB on average. Round-half-even would remove that bias. We kept floor because it is cheap and matches the golden model; what matters for the comparison is that every engine does the same thing."</div></div>
+<div class="qa"><div class="q"><span class="num">16</span>Why saturate instead of wrapping? (A)</div><div class="a">"On overflow, wrapping flips the sign, which is a disaster in signal processing. Saturation clamps to full scale. It is applied once, at the end."</div></div>
+
+<h3>6.4 Timing closure</h3>
+<div class="qa"><div class="q"><span class="num">17</span>What is your critical path, and how would you fix it? (M)</div><div class="a">"Inside SEQ, from tap_count_q_reg[1] to result_o_reg[15]: 19.453 ns, 30 logic levels (18 CARRY4, 2 DSP, 9 LUT, a MUXF7), 64% logic and 36% routing. On the last tap it does multiply, 72-bit add, shift and saturate in one cycle. The fix: turn on the DSP's internal pipeline registers (MREG/PREG), split the 72-bit add, and give shift-and-saturate its own stage. Vivado's DPIP and DPOP warnings point at exactly this. Target: 100 MHz, not yet done."</div></div>
+<div class="qa"><div class="q"><span class="num">18</span>Why not just add a multicycle-path constraint? (M)</div><div class="a">"A multicycle constraint is only safe if the logic really waits two cycles for that result. Our SEQ engine uses the result the next cycle, so the constraint would hide a real failure. The correct fix is in the RTL."</div></div>
+<div class="qa"><div class="q"><span class="num">19</span>Your hold slack is only 0.014 ns. Is that safe? (M)</div><div class="a">"Hold only has to be non-negative, and it is, with zero failing endpoints. It is checked at the fast corner, and the router adds delay only where needed, so small hold margins are normal. After any rebuild we would re-check it."</div></div>
+<div class="qa"><div class="q"><span class="num">20</span>Synthesis said one thing, implementation another? (M)</div><div class="a">"Yes. A report opened on the synthesized design showed WNS +0.376 ns and WHS +0.045 ns, which are only estimates. We use the routed numbers. Implementation also trims 258 LUTs."</div></div>
+<div class="qa"><div class="q"><span class="num">21</span>Clocking and reset? CDC? (C)</div><div class="a">"100 MHz in, MMCM ×10 to a 1 GHz VCO, ÷20, global buffer: 50 MHz, one clock domain, 3,788 loads. The only asynchronous input is the button, plus MMCM lock: reset asserts immediately and releases through two ASYNC_REG flip-flops. So there are no clock-domain crossings."</div></div>
+<div class="qa"><div class="q"><span class="num">22</span>What do the DRC and methodology warnings mean? (M)</div><div class="a">"0 errors, 0 critical. DPIP/DPOP: DSP pipeline registers unused, which is our critical path. REQP-1839: a register with asynchronous reset drives BRAM control, so we only press reset when idle. LUTAR-1: a LUT drives the reset synchroniser's preset. SYNTH-6: RAMs without output registers. All advisory, and each one has a known fix."</div></div>
+
+<h3>6.5 Verification</h3>
+<div class="qa"><div class="q"><span class="num">23</span>How do you know it is correct? (A)</div><div class="a">"There are layers. The golden model defines the right answer. A 1,034-vector regression has 0 mismatches against all three engines. A three-way differential test checks SEQ = PAR = PIPE = model at 4 to 32 lanes. The closure gate is 15 of 15. SoC tests run the real CPU with fault cases. And on silicon the chip compares its checksum to the model's value. The oracle never comes from the RTL."</div></div>
+<div class="qa"><div class="q"><span class="num">24</span>What is your code coverage? (A)</div><div class="a">"We don't report a coverage percentage yet, and I won't invent one. Coverage today is by design: directed tests, differential tests across four lane counts, and every error path. The next step is Verilator line and toggle coverage plus functional coverpoints on tap count, engine select, error codes and ownership conflicts."</div><div class="simple">Never claim a % you don't have. This honest answer impresses.</div></div>
+<div class="qa"><div class="q"><span class="num">25</span>Why not UVM? (A)</div><div class="a">"Our testbenches are self-checking SystemVerilog with a Python oracle, which gives strong correctness at small scale. UVM or cocotb with constrained-random stimulus and coverage is how we'd scale it. Constrained-random tap counts, samples and engine switching would be the first sequence."</div></div>
+<div class="qa"><div class="q"><span class="num">26</span>Any formal verification? (A)</div><div class="a">"Not yet. Good first properties: no write reaches the sample RAM while busy, ready/valid data stays stable while stalled, and the reserved engine code always returns an error. Those are small SVA properties for a formal tool."</div></div>
+<div class="qa"><div class="q"><span class="num">27</span>How do you stop regressions? (A)</div><div class="a">"GitHub Actions runs the regression on every push and pull request, around 25 steps. A Dockerfile pins the toolchain. PicoRV32 is pinned to one commit. Verilator --Wall lint is gated against a reviewed baseline, so any new warning fails the build."</div></div>
+<div class="qa"><div class="q"><span class="num">28</span>Why do board cycles match simulation exactly? (C)</div><div class="a">"The design is deterministic: one clock domain, no caches, no other bus master, and the cycle counts come from hardware counters. So simulation predicts the exact count. Matching it proves the implementation behaves like the RTL."</div></div>
+<div class="qa"><div class="q"><span class="num">29</span>How did you test the fault paths? (A)</div><div class="a">"Separate firmware drives each case: the reserved engine code, an illegal tap count, a fetch from a non-executable page, a timeout, sub-word accesses, and writes during a run. Each must end in its defined error or protection response."</div></div>
+
+<h3>6.6 FPGA, ASIC and power</h3>
+<div class="qa"><div class="q"><span class="num">30</span>Could this become an ASIC? (A)</div><div class="a">"The RTL is plain synthesizable SystemVerilog. For an ASIC: multipliers from a datapath generator instead of DSP48, SRAM macros instead of BRAM, scan insertion for test, multi-corner timing and a clock tree. The architecture trade-offs carry over; the FPGA numbers don't."</div></div>
+<div class="qa"><div class="q"><span class="num">31</span>Why is 87% of dynamic power in the MMCM? (M)</div><div class="a">"Its VCO runs at 1 GHz, while our logic at 50 MHz toggles little, about 16 mW. It is a vectorless estimate, so we don't compare engines with it. Next step: activity-based power from simulation switching data (SAIF), and gating the clocks of idle engines."</div></div>
+<div class="qa"><div class="q"><span class="num">32</span>33.3 °C measured, 26 °C estimated: why the gap? (C)</div><div class="a">"The 26 °C assumes a 25 °C room and a model for heat flow. 33.3 °C is read live from the on-die XADC sensor in a real room. They are different kinds of number, so a gap of a few degrees is normal."</div></div>
+<div class="qa"><div class="q"><span class="num">33</span>Why only 8 lanes? (M)</div><div class="a">"DSP budget. 16 lanes need 64 DSPs per wide engine, and two wide engines plus SEQ would need 132 of 90. 8 is the largest that fits all three."</div></div>
+
+<h3>6.7 Results and judgement</h3>
+<div class="qa"><div class="q"><span class="num">34</span>So which architecture would you ship? (A)</div><div class="a">"It depends on the budget. Smallest area or a low sample rate: SEQ. Lowest latency: PAR. Highest throughput at high clock, once the shell keeps it fed: PIPE. The project's point is that this choice should be measured, not assumed."</div></div>
+<div class="qa"><div class="q"><span class="num">35</span>Why is PIPE slower than PAR? (A)</div><div class="a">"System bottleneck, not engine. The shell keeps one window in flight, so every output pays PIPE's 4-cycle latency. Fed continuously, it does one result per cycle; its own testbench shows that. The fix is multiple outstanding windows with credit-based flow control."</div></div>
+<div class="qa"><div class="q"><span class="num">36</span>What was your hardest problem? (C/M)</div><div class="a">"Reading timing correctly. We first opened timing on the synthesized design, which looked fine, then learned the routed report is the real one. A helper script also labelled pulse-width slack as hold slack; cross-checking against the GUI caught it. And 100 MHz failed, so we diagnosed the path and chose a clean 50 MHz MMCM clock instead of changing verified RTL the night before."</div></div>
+<div class="qa"><div class="q"><span class="num">37</span>What would you do with two more weeks? (A)</div><div class="a">"One: pipeline SEQ's final stage for 100 MHz. Two: multiple windows in flight, so PIPE shows its throughput. Three: AXI4-Lite and AXI-Stream wrappers with DMA. Four: coverage and formal properties. Five: activity-based power."</div></div>
+<div class="qa"><div class="q"><span class="num">38</span>What is the biggest weakness? (A)</div><div class="a">"Two things: the 50 MHz ceiling from the single-cycle SEQ path, and the serialised shell that hides pipelined throughput. Both are understood, and both have a concrete fix."</div></div>
+
+<h3>6.8 If you don't know</h3>
+<div class="say">"Good question. I'm not certain of that detail and I'd rather not guess. What I can tell you for certain is ..." Then give the closest number from section 7.</div>
+
+<h2>7. Known gaps, said before they ask</h2>
+<table>
+<tr><th style="width:30%">Gap</th><th>What we say</th></tr>
+<tr><td class="gap">50 MHz, not 100</td><td>Critical path diagnosed; fix = DSP pipeline registers + separate post-process stage</td></tr>
+<tr><td class="gap">PIPE throughput hidden</td><td>Shell keeps 1 window in flight; fix = multiple outstanding windows</td></tr>
+<tr><td class="gap">No coverage %</td><td>Directed + differential + fault paths today; Verilator coverage + covergroups next</td></tr>
+<tr><td class="gap">No UVM / formal</td><td>Python oracle + self-checking SV now; cocotb/UVM + SVA properties next</td></tr>
+<tr><td class="gap">Custom bus, no DMA</td><td>Simple and fully verified; AXI4-Lite/Stream + DMA is the productisation step</td></tr>
+<tr><td class="gap">Power is an estimate</td><td>Vectorless; SAIF activity-based power next; die temperature is measured</td></tr>
+<tr><td class="gap">Test-pattern input</td><td>Reproducible by design so the checksum is predictable; ADC/stream input later</td></tr>
+<tr><td class="gap">One board, one build</td><td>LANES = 8 at 50 MHz on one Basys 3; 16/32 lanes exist only in simulation</td></tr>
+</table>
+
+<h2>8. Numbers to know cold</h2>
+<table>
+<tr><td>Cycles SEQ / PAR / PIPE</td><td class="mono">14,352 / 5,136 / 9,232</td><td>Checksum</td><td class="mono">0xb2be7f16</td></tr>
+<tr><td>Clock / WNS / WHS</td><td class="mono">50 MHz / +0.468 / +0.014 ns</td><td>Critical path</td><td class="mono">19.453 ns, 30 levels</td></tr>
+<tr><td>LUT / FF / DSP / BRAM</td><td class="mono">4,695 / 3,614 / 68 of 90 / 13</td><td>Board reports</td><td class="mono">82 / 82 PASS</td></tr>
+<tr><td>Power (estimate)</td><td class="mono">0.194 W, MMCM 87 %</td><td>Die temp (measured)</td><td class="mono">33.3 °C</td></tr>
+<tr><td>CPU alone (sim)</td><td class="mono">13,289,345 cycles</td><td>PAR speed-up vs CPU</td><td class="mono">≈ 2,587×</td></tr>
+<tr><td>Golden regression</td><td class="mono">1,034 vectors, 0 mismatch</td><td>Closure gate</td><td class="mono">15 PASS / 0 FAIL</td></tr>
+</table>
+
+<h2>9. Words to use correctly</h2>
+<table>
+<tr><th style="width:26%">Term</th><th>Meaning (plain)</th></tr>
+<tr><td>PPA</td><td>Power, performance, area: the three things every chip design trades off</td></tr>
+<tr><td>Latency vs throughput</td><td>Time to the first answer vs answers per cycle once running</td></tr>
+<tr><td>Initiation interval (II)</td><td>Cycles between accepting new inputs. PAR and PIPE: II = 1</td></tr>
+<tr><td>Back-pressure / ready-valid</td><td>Handshake that lets a stage pause when the next stage isn't ready</td></tr>
+<tr><td>Golden model / oracle</td><td>Independent reference that defines the right answer</td></tr>
+<tr><td>Differential testing</td><td>Run several implementations on the same inputs and compare them</td></tr>
+<tr><td>Silicon correlation</td><td>Hardware measurements match the simulation's predictions</td></tr>
+<tr><td>Retiming / pipelining</td><td>Moving or adding registers to shorten the slowest path</td></tr>
+<tr><td>Design-space exploration</td><td>Measuring several designs to choose the best for a goal</td></tr>
+</table>
+
+<footer>NEXUS-32 · industry review kit · numbers from the 13 Nov 2026 routed reports, the board UART log and the repository. Nothing here was rebuilt.</footer>
+</body></html>

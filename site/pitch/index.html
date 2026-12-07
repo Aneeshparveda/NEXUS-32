@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en" data-type="product">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS-32 · Three ways to build the same chip helper</title>
+<meta name="description" content="An interactive story of NEXUS-32: a RISC-V chip with three signal-filter helpers, raced fairly on one real FPGA and matched exactly to simulation.">
+<meta name="page-type" content="product"><meta name="site-kind" content="tech">
+<meta name="theme-color" content="#0b1114">
+<meta property="og:title" content="NEXUS-32 · Three ways to build the same chip helper">
+<meta property="og:description" content="Three helper circuits, one rulebook, one real chip, an exact match with simulation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='5' width='22' height='22' rx='2' fill='%2316343a' stroke='%23c8925a' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%23b75bdc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --bg:#0b1114; --ink:#e6edf0; --ink2:#9fb0b8; --line:#26353c; --line2:#34474f; --panel:#101a1f;
+  --seq:#ff4d4d; --par:#b75bdc; --pipe:#f2e34a; --mem:#2a9df4; --cpu:#2fe39a; --copper:#c8925a;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1); --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+body{background:
+  linear-gradient(var(--bg),var(--bg)) padding-box,
+  var(--bg);}
+#grid{position:fixed;inset:0;background-image:linear-gradient(rgba(159,176,184,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(159,176,184,.06) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;transition:opacity .45s var(--ease)}
+html.no-gl #gl{display:none}
+html.no-gl .tlabel{display:none}
+#deck{position:fixed;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ch{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .22s var(--ease-out),visibility 0s linear .22s}
+.ch.on{opacity:1;visibility:visible;transition:opacity .45s var(--ease-out),visibility 0s}
+.ch .txt>*{opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease-out),transform .5s var(--ease-out)}
+.ch.on .txt>*{opacity:1;transform:none}
+.ch.on .txt>:nth-child(2){transition-delay:40ms}.ch.on .txt>:nth-child(3){transition-delay:80ms}.ch.on .txt>:nth-child(4){transition-delay:120ms}.ch.on .txt>:nth-child(5){transition-delay:160ms}.ch.on .txt>:nth-child(n+6){transition-delay:200ms}
+.txt{position:absolute;left:64px;top:92px;width:500px}
+.sec{font-family:var(--mono);font-size:15px;color:var(--copper);letter-spacing:.08em}
+.kick{font-family:var(--mono);font-size:14px;color:var(--ink2);letter-spacing:.12em;text-transform:uppercase;margin-top:8px}
+h1{font-size:88px;line-height:.95;margin:10px 0 0;letter-spacing:-.035em;font-weight:600}
+h2{font-size:44px;line-height:1.06;margin:10px 0 0;letter-spacing:-.025em;font-weight:600}
+p.lead{font-size:24px;line-height:1.42;color:var(--ink);margin:18px 0 0}
+p.body{font-size:22px;line-height:1.45;color:var(--ink2);margin:14px 0 0}
+p.body b,p.lead b{color:var(--ink);font-weight:600}
+hr.hair{border:0;border-top:1px solid var(--line2);margin:22px 0}
+.stamp{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;padding:2px 7px;border-radius:2px;vertical-align:3px;white-space:nowrap}
+.st-m{color:#7ed99a}.st-s{color:#8db8ff}.st-e{color:#f0c674}.st-r{color:#b8c4ca}
+.btn{font-family:var(--mono);font-size:16px;color:var(--bg);background:var(--ink);border:1px solid var(--ink);border-radius:2px;padding:10px 16px;cursor:pointer;transition:transform .16s var(--ease-out),background .2s ease,border-color .2s ease,color .2s ease}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:#fff}.btn.ghost:hover{background:rgba(255,255,255,.05);border-color:var(--ink2)}}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+/* header + progress */
+#hud{position:absolute;left:64px;right:64px;top:34px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:14px;color:var(--ink2);letter-spacing:.1em}
+#hud b{color:var(--ink);font-weight:600}
+#prog{position:absolute;left:64px;right:64px;bottom:30px;height:22px;display:flex;gap:6px;align-items:flex-end}
+#prog button{flex:1;height:22px;background:none;border:0;padding:0;cursor:pointer;position:relative}
+#prog button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--line2);transition:background .3s,height .2s}
+#prog button[aria-current="true"]::after{background:var(--ink);height:3px}
+#prog button.done::after{background:#56676f}
+#prog button:hover::after{height:4px}
+#keys{position:absolute;left:50%;transform:translateX(-50%);top:34px;font-family:var(--mono);font-size:12px;color:#6d7f87;letter-spacing:.06em}
+#keys kbd{border:1px solid var(--line2);border-radius:2px;padding:0 5px;color:var(--ink2);font-family:var(--mono)}
+/* §1 */
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:22px;border-top:1px solid var(--line2)}
+.facts > div{padding:9px 12px 9px 0;border-bottom:1px solid var(--line2)}
+.facts > div:nth-child(odd){border-right:1px solid var(--line2)}
+.facts > div:nth-child(even){padding-left:18px}
+.facts .v{font-family:var(--mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+.facts .l{font-size:15px;color:var(--ink2);margin-top:2px;line-height:1.35}
+.boardmini{position:absolute;right:64px;bottom:76px;width:210px;border:1px solid var(--line2);border-radius:2px;overflow:hidden}
+.boardmini img{display:block;width:100%;height:118px;object-fit:cover;object-position:50% 72%}
+.boardmini span{display:block;font-family:var(--mono);font-size:12px;color:var(--ink2);padding:6px 9px;letter-spacing:.06em}
+.flatchip{position:absolute;right:190px;top:70px;width:330px;transform:perspective(1100px) rotateX(48deg) rotateZ(-28deg);border:10px solid #16343a;outline:1px solid var(--copper);display:none}
+html.no-gl .flatchip{display:block}
+/* §2 */
+#scope{position:absolute;left:600px;top:120px;width:616px;height:300px;border:1px solid var(--line2);background:#0d161a}
+.scopelab{position:absolute;left:612px;top:128px;font-family:var(--mono);font-size:13px;color:var(--ink2);letter-spacing:.06em;display:flex;gap:18px}
+.scopelab i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:6px}
+.ctl{position:absolute;left:600px;top:440px;width:616px;display:flex;gap:18px;align-items:center;font-family:var(--mono);font-size:15px;color:var(--ink2)}
+.ctl input[type=range]{flex:1;accent-color:var(--ink)}
+#win{position:absolute;left:600px;top:500px;width:616px;height:120px}
+/* §3 */
+.big{font-family:var(--mono);font-size:19px;line-height:1.45;margin-top:16px}
+.big .n{font-size:32px;font-weight:600;display:block;color:var(--ink)}
+.tlabel{position:absolute;font-family:var(--mono);font-size:15px;color:var(--ink);white-space:nowrap;transform:translate(14px,-50%);pointer-events:none}
+.tlabel::before{content:"";position:absolute;left:-14px;top:50%;width:10px;border-top:1px solid var(--ink2)}
+.flatbars{position:absolute;left:640px;top:150px;width:560px;display:none}
+html.no-gl .flatbars{display:block}
+/* §4 */
+.legend{margin-top:22px;border-top:1px solid var(--line2)}
+.legend button:active,.mach:active{transform:scale(.985)}
+.legend button{transition:background .2s ease,transform .16s var(--ease-out);display:flex;width:100%;gap:12px;align-items:baseline;text-align:left;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--ink);font-family:var(--sans);font-size:20px;padding:10px 0;cursor:pointer}
+.legend button i{width:12px;height:12px;flex:none;transform:translateY(1px)}
+.legend button small{font-family:var(--mono);font-size:13px;color:var(--ink2);margin-left:auto}
+.legend button:hover,.legend button.hl{background:rgba(255,255,255,.04)}
+#card4{margin-top:16px;font-size:20px;line-height:1.45;color:var(--ink2);min-height:90px}
+#lead4{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.flatdie{position:absolute;left:820px;top:96px;height:540px;display:none;border:1px solid var(--line2)}
+html.no-gl .flatdie{display:block}
+/* §5 */
+.machines{position:absolute;left:64px;right:64px;top:300px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.mach{border-top:3px solid var(--c);padding-top:12px;cursor:pointer;transition:opacity .3s}
+.machines.focus .mach:not(.sel){opacity:.35}
+.mach h3{margin:0;font-size:26px;font-weight:600;letter-spacing:-.01em}
+.mach .what{font-size:18px;color:var(--ink2);line-height:1.4;margin-top:4px;min-height:52px}
+.mach svg{display:block;width:100%;height:120px;margin:6px 0}
+.dsp{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;margin-top:6px;width:100%}
+.dsp i{display:block;aspect-ratio:1;background:#1c292f}
+.dsp i.on{background:var(--c)}
+.mach .cost{font-family:var(--mono);font-size:16px;margin-top:8px}
+.txt5{width:1150px}
+/* §6 */
+.lanes{position:absolute;left:64px;top:262px;width:720px}
+.lane{display:grid;grid-template-columns:150px 1fr 120px;align-items:center;gap:12px;height:62px;border-bottom:1px solid var(--line2)}
+.lane .nm{font-size:20px}
+.lane .trk{position:relative;height:22px;border-left:1px solid var(--ink2);border-right:1px dashed var(--ink2)}
+.lane .tok{position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:2px;background:var(--c);transform:translateX(-8px);will-change:transform}
+.lane .fill{position:absolute;left:0;right:0;top:10px;height:2px;background:var(--c);opacity:.55;transform:scaleX(0);transform-origin:0 50%}
+.lane .tm{font-family:var(--mono);font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+.racectl{position:absolute;left:64px;top:470px;display:flex;gap:14px;align-items:center;font-family:var(--mono);font-size:14px;color:var(--ink2)}
+.why{position:absolute;left:830px;top:250px;width:386px;transition:opacity .4s}
+.why h3{margin:0;font-size:24px;font-weight:600}
+#belt{width:386px;height:120px;display:block;margin-top:10px}
+.foot{position:absolute;left:64px;bottom:96px;width:640px;font-size:16px;color:var(--ink2);line-height:1.45}
+/* §7 */
+.boardfull{position:absolute;right:0;top:80px;width:470px;height:570px;object-fit:cover;object-position:50% 60%}
+table.cmp{border-collapse:collapse;margin-top:22px;width:600px;font-size:20px}
+table.cmp th{font-family:var(--mono);font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em;text-align:left;font-weight:400;padding:6px 0;border-bottom:1px solid var(--line2)}
+table.cmp td{padding:9px 0;border-bottom:1px solid var(--line2)}
+table.cmp td.n{font-family:var(--mono);font-size:26px;font-variant-numeric:tabular-nums}
+table.cmp td.ok{color:#7ed99a;font-family:var(--mono);opacity:0;transition:opacity .3s}
+table.cmp.done td.ok{opacity:1}
+ol.ladder{list-style:none;padding:0;margin:20px 0 0;font-size:18px;color:#56676f;width:640px}
+ol.ladder li{padding:6px 0;border-bottom:1px solid var(--line);transition:color .3s}
+ol.ladder li.lit{color:var(--ink)}
+ol.ladder li .mono{color:var(--ink2)}
+/* §8 */
+.three{margin-top:30px;border-top:1px solid var(--line2)}
+.three div{display:flex;align-items:baseline;gap:16px;padding:14px 0;border-bottom:1px solid var(--line2)}
+.three .v{font-family:var(--mono);font-size:30px;font-weight:600;min-width:190px;white-space:nowrap}
+.three .l{font-size:19px;color:var(--ink2)}
+.links{margin-top:26px;font-family:var(--mono);font-size:16px;color:var(--ink2)}
+.links a{color:var(--ink);text-underline-offset:4px}
+/* overlays */
+#tech{position:absolute;inset:60px 64px 70px;background:#0e171b;border:1px solid var(--line2);padding:30px 36px;overflow:auto;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .16s ease,transform .16s var(--ease-out),visibility 0s linear .16s}
+#tech.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .2s var(--ease-out),visibility 0s}
+#tech h3{margin:0 0 12px;font-size:26px}
+#tech table{border-collapse:collapse;width:100%;font-size:17px}
+#tech td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#tech td:first-child{color:var(--ink2);width:34%}
+#tech .close{position:absolute;right:20px;top:18px}
+
+/* ---- v2: glow, accents, cinematic bits ---- */
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,0,0,.5) 100%)}
+.ch{--acc:var(--copper)}
+.ch[data-ch="2"]{--acc:#e6edf0}.ch[data-ch="3"]{--acc:var(--par)}.ch[data-ch="4"]{--acc:var(--cpu)}.ch[data-ch="5"]{--acc:var(--seq)}.ch[data-ch="6"]{--acc:var(--pipe)}.ch[data-ch="7"]{--acc:var(--cpu)}.ch[data-ch="8"]{--acc:var(--copper)}
+.sec{display:flex;align-items:center;gap:12px;color:var(--acc);font-size:17px;font-weight:600}
+.sec::after{content:"";width:64px;height:2px;background:var(--acc);box-shadow:0 0 12px var(--acc);transform-origin:0 50%;transform:scaleX(0)}
+.ch.on .sec::after{transform:scaleX(1);transition:transform .5s var(--ease-out) .12s}
+h1{font-size:100px;white-space:nowrap}
+h1 .a{color:var(--copper);text-shadow:0 0 36px rgba(200,146,90,.6)}
+#wipe{position:absolute;top:0;bottom:0;left:0;width:3px;background:var(--wc,#fff);box-shadow:0 0 34px 10px var(--wc,#fff);opacity:0;pointer-events:none;z-index:5}
+#wipe.go{animation:wipe .5s var(--ease-out)}
+@keyframes wipe{0%{transform:translateX(0);opacity:.85}100%{transform:translateX(1277px);opacity:0}}
+@keyframes blink{50%{opacity:.25}}
+.boardmini span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cpu);box-shadow:0 0 8px var(--cpu);margin-right:8px;animation:blink 1.4s infinite}
+.boardmini{box-shadow:0 0 28px rgba(47,227,154,.18);border-color:#2c5a4c}
+.facts .v{font-size:32px;text-shadow:0 0 18px currentColor}
+.facts>div:nth-child(1) .v{color:var(--par)}.facts>div:nth-child(2) .v{color:var(--cpu)}.facts>div:nth-child(3) .v{color:var(--mem)}.facts>div:nth-child(4) .v{color:var(--copper)}
+h2{text-shadow:0 0 30px rgba(255,255,255,.08)}
+.big .n{text-shadow:0 0 22px currentColor}
+.legend button.hl{box-shadow:inset 3px 0 0 var(--cpu)}
+.legend button.hl i{box-shadow:0 0 10px currentColor}
+.dsp i.on{box-shadow:0 0 6px var(--c)}
+.ch.on .dsp i.on{animation:tile .4s var(--ease-out) both;animation-delay:calc(var(--d)*16ms + 300ms)}
+@keyframes tile{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+.mach.sel svg{filter:drop-shadow(0 0 10px var(--c))}
+.lane .tok{width:18px;height:18px;top:2px;background:#fff;box-shadow:0 0 16px 4px var(--c);transform:translateX(-9px)}
+.lane .fill{top:7px;height:8px;opacity:.9;background:linear-gradient(90deg,transparent,var(--c))}
+.lane{grid-template-columns:150px 1fr 110px 50px}
+.lane .tm{font-size:21px}
+.lane .rk{font-family:var(--mono);font-size:13px;color:var(--c);border:1px solid var(--c);border-radius:2px;text-align:center;padding:2px 0;opacity:0;transition:opacity .25s}
+.lane.fin .rk{opacity:1}
+.lane.fin{animation:fin .7s ease-out}
+@keyframes fin{0%{background:rgba(255,255,255,.14)}100%{background:transparent}}
+table.cmp.done td.n{color:var(--cpu);animation:lock .7s ease-out}
+@keyframes lock{0%{color:#fff;text-shadow:0 0 36px #fff}100%{color:var(--cpu);text-shadow:0 0 16px rgba(47,227,154,.45)}}
+table.cmp{margin-top:16px}
+ol.ladder{width:700px;margin-top:14px}
+ol.ladder li{position:relative;padding-left:26px}
+ol.ladder li::before{content:"";position:absolute;left:3px;top:13px;width:9px;height:9px;border-radius:50%;border:1px solid #56676f;background:var(--bg);transition:background .3s,box-shadow .3s,border-color .3s}
+ol.ladder li:not(:last-child)::after{content:"";position:absolute;left:7px;top:24px;bottom:-9px;width:1px;background:var(--line2)}
+ol.ladder li.lit::before{background:var(--cpu);border-color:var(--cpu);box-shadow:0 0 10px var(--cpu)}
+.boardfull{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)}
+.three .v{font-size:38px;min-width:240px;text-shadow:0 0 22px currentColor}
+.three>div:nth-child(1) .v{color:var(--par)}.three>div:nth-child(2) .v{color:var(--cpu)}.three>div:nth-child(3) .v{color:var(--mem)}
+.three>div{opacity:0;transform:translateX(-16px);transition:opacity .45s var(--ease-out),transform .45s var(--ease-out)}
+.ch.on .three>div{opacity:1;transform:none}
+.ch.on .three>div:nth-child(1){transition-delay:260ms}.ch.on .three>div:nth-child(2){transition-delay:380ms}.ch.on .three>div:nth-child(3){transition-delay:500ms}
+
+[data-ch="3"] .txt{top:72px}[data-ch="3"] p.body{font-size:20px;margin-top:10px}[data-ch="3"] .big{margin-top:10px;font-size:18px}[data-ch="3"] .big .n{font-size:28px}
+.tlabel .stamp{margin-left:8px;color:var(--ink2);font-size:11px}
+.lane{position:relative}
+.lanes .lane{transition:transform .6s var(--ease-out)}
+.lane .flag{position:absolute;right:-2px;top:-15px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.08em;background:#f5c542;color:#1a1400;padding:2px 8px;border-radius:2px;box-shadow:0 0 16px rgba(245,197,66,.6);opacity:0;transition:opacity .25s;pointer-events:none}
+.lane.fin .flag{opacity:1}
+.lane .rk{font-size:14px;font-weight:600;padding:3px 0}
+.lane.gold .rk{background:#f5c542;border-color:#f5c542;color:#1a1400}
+.take{opacity:0;position:absolute;left:64px;top:528px;margin:0;font-size:22px;color:var(--ink);transition:opacity .4s}
+.three .l{white-space:nowrap;font-size:18px}
+.three{width:600px}
+#card4{transition:opacity .4s}
+.three .v{font-size:34px;min-width:190px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="grid"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="vig"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
+<div id="deck">
+  <div id="wipe"></div>
+  <div id="hud"><span><b>NEXUS-32</b> · RISC-V · FPGA</span><span id="where">§1 / 8</span></div>
+
+  <!-- §1 -->
+  <section class="ch on" data-ch="1" aria-label="Chapter 1">
+    <div class="txt">
+      <div class="sec">§1</div>
+      <div class="kick">Mini Project-II · Dept. of ECE</div>
+      <h1>NEXUS<span class="a">-32</span></h1>
+      <p class="lead">Three ways to build the same chip helper, <b>raced fairly on one real chip.</b></p>
+      <div class="facts">
+        <div><div class="v">2.8×</div><div class="l">fastest helper vs one chef <span class="stamp st-m">measured</span></div></div>
+        <div><div class="v">82/82</div><div class="l">self-checks passed on the board <span class="stamp st-m">measured</span></div></div>
+        <div><div class="v">exact match</div><div class="l">the chip matched the simulation, tick for tick <span class="stamp st-m">sim = board</span></div></div>
+        <div><div class="v">≈2,600×</div><div class="l">faster than the processor alone <span class="stamp st-s">sim</span> <span class="stamp st-m">meas</span></div></div>
+      </div>
+      <div style="margin-top:26px"><button class="btn" data-go="next">See how it works →</button></div>
+    </div>
+    <img class="flatchip" data-src="die" alt="Our design placed on the Artix-7 chip">
+    <figure class="boardmini" style="margin:0"><img data-src="board" alt="The Basys 3 board running NEXUS-32, status lights on"><span>THIS CHIP, RUNNING NEXUS-32</span></figure>
+  </section>
+
+  <!-- §2 -->
+  <section class="ch" data-ch="2" aria-label="Chapter 2">
+    <div class="txt" style="width:480px">
+      <div class="sec">§2</div>
+      <h2>Every sensor gives a messy signal</h2>
+      <p class="body">A heartbeat sensor picks up a <b>buzz from the wall power</b> and random noise.</p>
+      <p class="body">Cleaning it is called <b>filtering</b>: each clean value is a <b>weighted average of the last 8 readings</b>. Your smartwatch ECG does this kind of filtering.</p>
+      <p class="body">That is 8 multiply-adds per value, millions of times.</p>
+    </div>
+    <canvas id="scope" width="1232" height="600"></canvas>
+    <div class="scopelab"><span><i style="background:#9fb0b8"></i>what the sensor gives</span><span><i style="background:#ffffff"></i>after the filter</span></div>
+    <div class="ctl"><label for="noise">noise</label><input id="noise" type="range" min="0" max="100" value="60"><button class="btn" id="filt" aria-pressed="true">filter on</button></div>
+    <svg id="win" viewBox="0 0 616 120" aria-label="The last 8 readings and their average"></svg>
+  </section>
+
+  <!-- §3 -->
+  <section class="ch" data-ch="3" aria-label="Chapter 3">
+    <div class="txt" style="width:470px">
+      <div class="sec">§3</div>
+      <h2>A small processor alone is too slow</h2>
+      <p class="body">Our RISC-V processor has <b>no multiplier circuit</b>, so it multiplies the long way, step by step, like long multiplication on paper.</p>
+      <div class="big">
+        <span class="n">≈ 266 ms</span>processor alone · 13,289,345 ticks <span class="stamp st-s">simulation</span>
+        <span class="n" style="margin-top:14px;color:var(--par)">0.10 ms</span>with our fastest helper · 5,136 ticks <span class="stamp st-m">measured</span>
+      </div>
+      <p class="body" style="margin-top:12px">About <b>2,600× faster</b>. The towers are to true scale.</p>
+      <div style="margin-top:12px"><button class="btn ghost" id="replay3">Replay</button></div>
+    </div>
+    <div id="lab3"></div>
+    <svg class="flatbars" viewBox="0 0 560 300"><text x="0" y="22" fill="#9fb0b8" font-family="IBM Plex Mono" font-size="15">ticks to clean 1,024 values</text><rect id="fb1" x="0" y="50" width="560" height="60" fill="#8b979f"/><text x="10" y="88" fill="#0b1114" font-family="IBM Plex Mono" font-size="18" font-weight="600">processor alone 13,289,345</text><rect x="0" y="150" width="2" height="60" fill="#b75bdc"/><text x="12" y="188" fill="#b75bdc" font-family="IBM Plex Mono" font-size="18" font-weight="600">helper 5,136 (too small to see)</text></svg>
+  </section>
+
+  <!-- §4 -->
+  <section class="ch" data-ch="4" aria-label="Chapter 4">
+    <div class="txt" style="width:430px">
+      <div class="sec">§4</div>
+      <h2>Inside the chip</h2>
+      <p class="body">This is <b>our real design</b>, placed on the silicon by the design tool. Every coloured dot is a piece of our circuit.</p>
+      <div class="legend" id="legend4"></div>
+      <div id="card4"></div>
+    </div>
+    <img class="flatdie" data-src="die" alt="Our design placed on the Artix-7 chip, coloured by block">
+    <svg id="lead4"></svg>
+  </section>
+
+  <!-- §5 -->
+  <section class="ch" data-ch="5" aria-label="Chapter 5">
+    <div class="txt txt5">
+      <div class="sec">§5</div>
+      <h2>Three ways to build the helper, and what each costs</h2>
+      <p class="body" style="width:900px">Same job: 8 multiply-adds per clean value. The chip has <b>90 multiplier blocks</b>; each design takes its share. Click a design.</p>
+    </div>
+    <div class="machines" id="mach"></div>
+  </section>
+
+  <!-- §6 -->
+  <section class="ch" data-ch="6" aria-label="Chapter 6">
+    <div class="txt" style="width:1150px">
+      <div class="sec">§6</div>
+      <h2>The race: same car, same track, same stopwatch</h2>
+      <p class="body" style="width:720px">1,024 values, the same chip, the same data. Only the helper changes. <span class="mono" style="font-size:16px">time shown slowed ×10,000</span></p>
+    </div>
+    <div class="lanes" id="lanes"></div>
+    <div class="racectl"><button class="btn" id="race">Start the race</button><span class="stamp st-m">measured · board · 13 Nov</span></div>
+    <div class="why" id="why">
+      <h3>Why did the assembly line come second?</h3>
+      <p class="body" style="font-size:18px">Our manager hands it <b>one job at a time</b> and waits, so the line is mostly empty.</p>
+      <svg id="belt" viewBox="0 0 386 120"></svg>
+      <div style="display:flex;gap:10px;margin-top:8px"><button class="btn ghost" id="feed1" aria-pressed="true">one at a time</button><button class="btn ghost" id="feedF" aria-pressed="false">kept full</button></div>
+      <p class="body" style="font-size:17px" id="feedtxt"></p>
+    </div>
+    <p class="take" id="take"><b>Eight chefs: 2.8× faster than one chef</b> <span class="stamp st-m">measured</span></p>
+    <p class="foot">On its own, the assembly line's circuit could run at about 197 million ticks a second, against about 58 for eight chefs. <span class="stamp st-e">estimate · engine alone · not run on the board</span></p>
+  </section>
+
+  <!-- §7 -->
+  <section class="ch" data-ch="7" aria-label="Chapter 7">
+    <div class="txt" style="width:640px">
+      <div class="sec">§7</div>
+      <h2>The computer predicted it. The chip did exactly that.</h2>
+      <table class="cmp" id="cmp">
+        <tr><th>Helper</th><th>Prediction <span class="stamp st-s">sim</span></th><th>Real chip <span class="stamp st-m">board</span></th><th></th></tr>
+        <tr><td>One chef</td><td class="n">14,352</td><td class="n">14,352</td><td class="ok">✓ same</td></tr>
+        <tr><td>Eight chefs</td><td class="n">5,136</td><td class="n">5,136</td><td class="ok">✓ same</td></tr>
+        <tr><td>Assembly line</td><td class="n">9,232</td><td class="n">9,232</td><td class="ok">✓ same</td></tr>
+      </table>
+      <ol class="ladder" id="ladder">
+        <li>Answer key from a Python program <span class="mono">· the rulebook</span></li>
+        <li>1,034 test cases, all three helpers <span class="mono">· 0 mistakes</span> <span class="stamp st-s">simulation</span></li>
+        <li>The helpers compared with each other, plus 15 block checks <span class="mono">· all pass</span> <span class="stamp st-s">simulation</span></li>
+        <li>The whole chip simulated with the real program <span class="mono">· same report as the board</span></li>
+        <li>The real chip checks itself <span class="mono">· 82 / 82 PASS</span> <span class="stamp st-m">measured</span></li>
+      </ol>
+    </div>
+    <img class="boardfull" data-src="board" alt="The Basys 3 board running NEXUS-32: power, done and pass lights on">
+  </section>
+
+  <!-- §8 -->
+  <section class="ch" data-ch="8" aria-label="Chapter 8">
+    <div class="txt" style="width:640px">
+      <div class="sec">§8</div>
+      <h2>One rulebook. Three designs. One real chip.</h2>
+      <div class="three">
+        <div><span class="v">×2,600</span><span class="l">faster than the processor alone <span class="stamp st-s">sim</span> <span class="stamp st-m">meas</span></span></div>
+        <div><span class="v">82/82</span><span class="l">self-checks passed on the board <span class="stamp st-m">measured</span></span></div>
+        <div><span class="v">+0.468 ns</span><span class="l">timing met with margin at 50 MHz <span class="stamp st-r">vivado report</span></span></div>
+      </div>
+      <div class="links">Try the live signal lab: <a href="https://nexus32.vercel.app" target="_blank" rel="noopener">nexus32.vercel.app</a><br>Engineering numbers: press <span class="mono" style="color:var(--ink)">T</span></div>
+    </div>
+    <img class="flatchip" data-src="die" alt="Our design placed on the Artix-7 chip">
+  </section>
+
+  <div id="keys"><kbd>←</kbd> <kbd>→</kbd> move · <kbd>T</kbd> numbers · <kbd>F</kbd> full screen</div>
+  <nav id="prog" aria-label="Chapters"></nav>
+
+  <div id="tech" role="dialog" aria-label="Engineering numbers">
+    <button class="btn ghost close" id="techx">Close</button>
+    <h3>The same project in engineering numbers</h3>
+    <table>
+      <tr><td>Processor, board</td><td>PicoRV32 RV32I (no M extension) · Digilent Basys 3, Artix-7 XC7A35T</td></tr>
+      <tr><td>Helpers</td><td>SEQ: 1 MAC, T cycles per output · PAR: 8 MAC + balanced adder tree, 1-cycle result · PIPE: registered tree, latency 4, 1 result per cycle when kept full <span class="stamp st-s">sim</span></td></tr>
+      <tr><td>The rulebook</td><td>Q16.16 fixed point (like money in paise: whole numbers, fixed decimals) · exact 64-bit products · 72-bit accumulation · one shift · one saturation · bit-exact with the Python model</td></tr>
+      <tr><td>Clock, timing</td><td>50 MHz (MMCM) · WNS +0.468 ns · WHS +0.014 ns · 0 failing endpoints <span class="stamp st-r">vivado report</span></td></tr>
+      <tr><td>Slowest path</td><td>SEQ's last multiply + add + shift + saturate in one tick: 19.453 ns, 30 logic levels</td></tr>
+      <tr><td>Area</td><td>4,695 LUT · 3,614 FF · 68 of 90 DSP48E1 (PAR 32, PIPE 32, SEQ 4) · 13 BRAM</td></tr>
+      <tr><td>Board cycles</td><td>14,352 / 5,136 / 9,232 for 1,024 samples, 8 taps · checksum 0xb2be7f16 <span class="stamp st-m">measured</span></td></tr>
+      <tr><td>Verification</td><td>1,034-vector golden regression, 0 mismatches · 3-way differential at 4/8/16/32 lanes · closure gate 15/15 · re-run 3 Dec 2026 <span class="stamp st-s">sim</span></td></tr>
+      <tr><td>Power, temperature</td><td>0.194 W <span class="stamp st-e">estimate</span> · die 33.3 °C <span class="stamp st-m">measured</span></td></tr>
+    </table>
+  </div>
+</div>
+<script>/* measured cycle counts (board = sim); CPU alone is from simulation. Every number the scripts draw derives from these. */
+window.NX = { cyc: { seq: 14352, par: 5136, pipe: 9232, cpu: 13289345 } };</script>
+<script src="img/assets.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="stage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
