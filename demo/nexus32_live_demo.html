@@ -14,7 +14,7 @@
 :root{
   --bg:#04080b; --bg2:#071015; --panel:#0a161c; --panel2:#0d1d24; --line:#173039; --line2:#24505c;
   --text:#e8f4f2; --muted:#93b0b0; --dim:#62807f;
-  --clean:#8fb8ff; --noisy:#ff5a72; --filt:#39f2c4;
+  --clean:#8fb8ff; --noise:#ffb547; --noisy:#ff5a72; --filt:#39f2c4;
   --sw:#98a6ae; --seq:#ffb547; --par:#4aa8ff; --pipe:#39f2c4;
   --ok:#3ddc84; --warn:#ffcc4d; --bad:#ff5a72;
   --r:14px; --r-sm:10px;
@@ -318,7 +318,8 @@ details.paste textarea{width:100%;min-height:90px;margin-top:8px;background:#030
       <div class="row" style="justify-content:space-between">
         <div class="legend" aria-label="Traces">
           <button aria-pressed="true" data-tr="clean"><i style="background:var(--clean)"></i>original</button>
-          <button aria-pressed="true" data-tr="noisy"><i style="background:var(--noisy)"></i>noisy input</button>
+          <button aria-pressed="false" data-tr="noise"><i style="background:var(--noise)"></i>noise only</button>
+          <button aria-pressed="true" data-tr="noisy"><i style="background:var(--noisy)"></i>signal + noise</button>
           <button aria-pressed="true" data-tr="filt"><i style="background:var(--filt)"></i>filtered output</button>
         </div>
         <span class="tag rep" title="Computed live in this browser">computed live, bit-exact Q16.16</span>
@@ -597,7 +598,7 @@ function rangeFill(r){ r.style.setProperty("--p", ((r.value - r.min) / (r.max - 
 
 // ---------------- act 1 ----------------
 const cv = $("plot"), ctx = cv.getContext("2d");
-const show = {clean:true, noisy:true, filt:true};
+const show = {clean:true, noise:false, noisy:true, filt:true};
 let lab = null, sweep = {p:1}, sweepTw = null;
 function snr(ref, sig, from, delay){
   let ps=0, pn=0;
@@ -628,7 +629,8 @@ function runLab(withSweep){
   const med = times[4]*1000;
   $("jsTime").textContent = med < 1000 ? med.toFixed(0) + " µs" : (med/1000).toFixed(2) + " ms";
   const shifted = new Float64Array(N); for (let i = 0; i < N; i++) shifted[i] = i >= delay ? clean[i-delay] : clean[0];
-  lab = {noisy, shifted, filt, taps};
+  const noise = Float64Array.from(noisy, (v, i) => v - clean[i]); // what the filter has to remove
+  lab = {noisy, shifted, filt, taps, noise};
   drawCoefs(cQ);
   $("hudL").textContent = `${taps} TAPS · fc ${$("cut").value} Hz · ${kind.toUpperCase()}`;
   if (withSweep && !reduce){ sweepTw && sweepTw.kill(); sweep.p = 0; sweepTw = gsap.to(sweep, {p:1, duration:1.1, ease:"power2.inOut", onUpdate:drawScope}); }
@@ -648,7 +650,7 @@ function drawScope(){
   ctx.lineWidth = 1;
   for (let g = 1; g < 10; g++){ const x = Math.round(g/10*W)+.5; ctx.strokeStyle = g === 5 ? "#1d3d47" : "#10242b"; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
   for (let g = 1; g < 8; g++){ const y = Math.round(g/8*H)+.5; ctx.strokeStyle = g === 4 ? "#1d3d47" : "#10242b"; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  const {noisy, shifted, filt} = lab;
+  const {noisy, shifted, filt, noise} = lab;
   let lo = Infinity, hi = -Infinity; for (const v of noisy){ lo = Math.min(lo,v); hi = Math.max(hi,v); }
   const padT = 40*d, pad = (hi-lo)*0.08, yMap = v => padT + (H-padT) - (v-(lo-pad))/((hi+pad)-(lo-pad))*(H-padT-6*d);
   const upto = Math.max(1, Math.round(sweep.p*(N-1)));
@@ -659,6 +661,7 @@ function drawScope(){
     for (let i = 0; i <= n; i++){ const x = i/(N-1)*W, y = yMap(arr[i]); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
     ctx.stroke(); ctx.restore();
   };
+  if (show.noise) line(noise, getCss("--noise"), 1.4, 0.75, 0, N-1);
   if (show.noisy) line(noisy, getCss("--noisy"), 1.4, 0.5, 0, N-1);
   if (show.clean) line(shifted, getCss("--clean"), 2.2, 0.9, 0, N-1);
   if (show.filt) line(filt, getCss("--filt"), 2.8, 1, 10, upto);
